@@ -1,0 +1,10 @@
+# D21 visual study — iteration 01
+
+Non-destructive revision of the supplied game-assets build. Original geometry generation, texture patterns, world IDs and transforms remain the source of truth. No character, physics or shared contract source changes.
+
+- Roof: curved eight-segment tile cross-section; continuous analytic normals and aligned UVs; darker ceramic ends, layered ridge, rounded fence coping tiles; larger rafters and less ubiquitous gutter placement. No exact surveyed historical reconstruction is claimed.
+- Rendering: metric camera-depth buffer and world-space hemispherical sampling for local AO and screen-space contact shadows; narrowed sun map and revised bias; neutralized bounced sky color; 3D cloud density and ray marching. Cloud shadow remains the legacy approximate 2D field, not derived from the new volume.
+- Data: 1,654 existing IDs and all local/world transforms exactly preserved against the supplied project manifest. 3,253,908 triangles. No runtime LOD or streaming added; geometry and extra depth pass increase runtime cost.
+- Tested: C++ export, TypeScript compilation, data bounds/ID/transform checks, OpenGL ES 3.2 Mesa llvmpipe actual mesh/shader rendering from alley/eave/rooftop. No Babylon/Havok browser or mobile profiling. EGL test does not include Babylon's runtime props and is not a browser screenshot.
+- Known visual defects: repeated straight alley layout, utility pole/roof intersection, distant incomplete surroundings, still-soft cloud forms, insufficient real bounce lighting; no claim of reference-quality realism. Layout changes intentionally deferred to avoid invalidating the shared spatial contract.
+- Run: `npm run build`, `npm run serve` (Babylon and Havok CDN required); regenerate via CMake `tools/worldgen`, `d21_export tools/worldgen/data OUT`, `python tools/worldgen/pack.py OUT assets/game/world`, `python tools/worldgen/shaders.py`, `tsc -p tsconfig.json`; original texture binaries supplied. Standalone HTML generated with `python tools/worldgen/standalone.py`.

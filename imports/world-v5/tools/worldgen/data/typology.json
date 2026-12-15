@@ -1,0 +1,392 @@
+{
+  "version": 1,
+  "note": "조형 기준(Form Rules). 길이 단위 m. 범위값 [min,max]는 필지 시드로 결정론적 샘플링. Stage 2에서 facade 하위 규칙(창호 리듬, 층별 분절)을 이 파일에 추가한다.",
+  "types": {
+    "hanok_urban": {
+      "label": "도시한옥 (1920-30년대 건양사식 개량한옥)",
+      "plan": {
+        "rule": "area",
+        "L": [
+          0,
+          72
+        ],
+        "U": [
+          72,
+          115
+        ],
+        "O": [
+          115,
+          9999
+        ]
+      },
+      "wingDepth": [
+        3.0,
+        3.6
+      ],
+      "plinth": {
+        "height": 0.45,
+        "material": "hanok_stone"
+      },
+      "wallHeight": 2.45,
+      "roof": {
+        "type": "paljak",
+        "overhang": 0.9,
+        "rise": [
+          1.75,
+          2.1
+        ],
+        "concavity": 1.45,
+        "cornerLift": 0.32,
+        "gableStart": 0.62,
+        "slabThickness": 0.22,
+        "ridgeHeight": 0.32,
+        "material": "giwa",
+        "ridgeMaterial": "ridge_mortar"
+      },
+      "wallMaterial": "hanok_plaster",
+      "frameMaterial": "hanok_wood",
+      "fence": {
+        "height": 2.1,
+        "thickness": 0.3,
+        "material": "fence_wall"
+      },
+      "courtyardMaterial": "courtyard_ground",
+      "orientation": "courtyard_faces_frontage",
+      "detail": {
+        "bay": 2.4,
+        "column": 0.22,
+        "columnProtrude": 0.05,
+        "beam": {
+          "height": 0.26,
+          "protrude": 0.07
+        },
+        "hwabang": {
+          "height": 1.15,
+          "protrude": 0.04,
+          "material": "hwabang"
+        },
+        "highWindow": {
+          "w": 0.75,
+          "h": 0.5,
+          "sillFromPlinth": 1.6
+        },
+        "courtyardDoor": {
+          "h": 1.95,
+          "inset": 0.12,
+          "frame": "changho_wood",
+          "paper": "hanji"
+        },
+        "gate": {
+          "width": 1.5,
+          "height": 2.25,
+          "postSize": 0.24,
+          "material": "changho_wood",
+          "roofOverhang": 0.45
+        },
+        "hipRidge": {
+          "width": 0.24,
+          "height": 0.16
+        }
+      }
+    },
+    "villa_dasedae": {
+      "label": "다세대/다가구 (1990-2000년대 적벽돌 빌라)",
+      "floors": [
+        4,
+        5
+      ],
+      "floorHeight": 2.85,
+      "inset": [
+        0.6,
+        1.0
+      ],
+      "piloti": {
+        "prob": 0.45,
+        "height": 2.6,
+        "material": "concrete_raw"
+      },
+      "sunlightSetback": {
+        "enabled": true,
+        "threshold": 10.0,
+        "ratio": 0.5,
+        "side": "north"
+      },
+      "parapet": 0.9,
+      "roofMaterial": "rooftop_green",
+      "wallMaterials": [
+        "brick_red",
+        "brick_red_dark",
+        "brick_orange",
+        "brick_brown",
+        "brick_beige",
+        "brick_grey",
+        "tile_white",
+        "tile_beige"
+      ],
+      "rooftop": {
+        "waterTankProb": 0.75,
+        "stairHouseProb": 0.8,
+        "stairHouse": [
+          2.6,
+          3.2,
+          2.6
+        ]
+      },
+      "facade": {
+        "window": {
+          "w": [
+            1.1,
+            1.6
+          ],
+          "h": 1.25,
+          "sill": 0.95,
+          "pitch": 3.1
+        },
+        "living": {
+          "w": 2.4,
+          "h": 1.7,
+          "sill": 0.55
+        },
+        "glass": "window_glass",
+        "frames": [
+          "frame_alu",
+          "frame_alu",
+          "frame_dark"
+        ],
+        "slabBand": {
+          "h": 0.2,
+          "d": 0.05,
+          "materials": [
+            "concrete_raw",
+            "tile_white",
+            "paint_concrete"
+          ]
+        },
+        "grilleFloors": 2,
+        "grilleMaterial": "railing",
+        "acProb": 0.32,
+        "balconyProb": 0.4,
+        "balconyDepth": 0.9,
+        "entrance": {
+          "w": 1.4,
+          "h": 2.2,
+          "canopy": 1.0,
+          "material": "door_steel"
+        }
+      }
+    },
+    "geunsaeng_lowrise": {
+      "label": "근린생활 저층 상가 (1970-80년대 타일/도장)",
+      "floors": [
+        2,
+        4
+      ],
+      "groundFloorHeight": 4.0,
+      "floorHeight": 3.3,
+      "inset": [
+        0.0,
+        0.3
+      ],
+      "parapet": 0.8,
+      "roofMaterial": "rooftop_green",
+      "wallMaterials": [
+        "tile_white",
+        "tile_beige",
+        "paint_concrete",
+        "brick_beige",
+        "brick_grey",
+        "tile_white"
+      ],
+      "signBand": {
+        "height": 1.1,
+        "depth": 0.25,
+        "material": "signage"
+      },
+      "rooftop": {
+        "waterTankProb": 0.5,
+        "stairHouseProb": 0.5,
+        "stairHouse": [
+          2.6,
+          3.0,
+          2.6
+        ]
+      },
+      "facade": {
+        "store": {
+          "pierWidth": 0.45,
+          "shopWidth": [
+            4.0,
+            7.0
+          ],
+          "glass": "glass_store",
+          "frame": "frame_dark",
+          "shutterBox": 0.35
+        },
+        "upper": {
+          "ribbonProb": 0.45,
+          "window": {
+            "w": [
+              1.2,
+              2.0
+            ],
+            "h": 1.5,
+            "sill": 0.9,
+            "pitch": 2.8
+          }
+        },
+        "glass": "window_glass",
+        "frame": "frame_alu",
+        "slabBand": {
+          "h": 0.25,
+          "d": 0.04
+        },
+        "signColors": [
+          "sign_red",
+          "sign_blue",
+          "sign_yellow",
+          "sign_white",
+          "sign_green",
+          "sign_black",
+          "sign_white"
+        ],
+        "bladeSignProb": 0.55,
+        "acProb": 0.4
+      }
+    },
+    "midrise_commercial": {
+      "label": "중층 업무/상업 (대로변 6-12층)",
+      "floors": [
+        6,
+        11
+      ],
+      "groundFloorHeight": 4.5,
+      "floorHeight": 3.6,
+      "inset": [
+        0.0,
+        0.5
+      ],
+      "parapet": 1.2,
+      "roofMaterial": "paint_concrete",
+      "wallMaterials": [
+        "granite_panel",
+        "curtain_glass",
+        "metal_panel",
+        "tile_white"
+      ],
+      "signBand": {
+        "height": 1.4,
+        "depth": 0.3,
+        "material": "signage"
+      },
+      "rooftop": {
+        "waterTankProb": 0.0,
+        "stairHouseProb": 1.0,
+        "stairHouse": [
+          6.0,
+          4.0,
+          4.0
+        ]
+      },
+      "facade": {
+        "store": {
+          "pierWidth": 0.7,
+          "shopWidth": [
+            5.0,
+            9.0
+          ],
+          "glass": "glass_store",
+          "frame": "frame_dark",
+          "shutterBox": 0.0
+        },
+        "upper": {
+          "ribbonProb": 0.6,
+          "window": {
+            "w": [
+              1.6,
+              2.4
+            ],
+            "h": 1.8,
+            "sill": 0.8,
+            "pitch": 3.0
+          }
+        },
+        "glass": "window_glass",
+        "frame": "frame_dark",
+        "slabBand": {
+          "h": 0.4,
+          "d": 0.06
+        },
+        "signColors": [
+          "sign_white",
+          "sign_blue",
+          "sign_black",
+          "sign_red"
+        ],
+        "bladeSignProb": 0.35,
+        "acProb": 0.0,
+        "mullionPitch": 1.5
+      }
+    },
+    "tower_office": {
+      "label": "고층 업무/호텔 (가로 모서리 랜드마크)",
+      "podium": {
+        "floors": 3,
+        "floorHeight": 5.0,
+        "inset": 3.0,
+        "material": "granite_panel"
+      },
+      "tower": {
+        "floors": [
+          17,
+          21
+        ],
+        "floorHeight": 3.9,
+        "footprintRatio": 0.55,
+        "material": "curtain_glass"
+      },
+      "crown": {
+        "height": 5.0,
+        "material": "metal_panel"
+      },
+      "facade": {
+        "mullionPitch": 1.5,
+        "mullion": [
+          0.08,
+          0.35
+        ],
+        "spandrel": 0.9,
+        "mullionMaterial": "frame_dark",
+        "podiumGlass": "glass_store"
+      }
+    },
+    "megablock_sanga": {
+      "label": "상가아파트 메가블록 (60-70년대 주상복합형)",
+      "podium": {
+        "floors": 4,
+        "floorHeight": 4.4,
+        "inset": 1.5,
+        "material": "paint_concrete"
+      },
+      "slab": {
+        "floors": 10,
+        "floorHeight": 2.9,
+        "depth": 15.0,
+        "side": "west",
+        "material": "tile_white"
+      },
+      "roofMaterial": "rooftop_green",
+      "facade": {
+        "corridorSide": "east",
+        "corridorDepth": 1.4,
+        "slabBand": 0.3,
+        "railH": 1.1,
+        "window": {
+          "w": 1.3,
+          "h": 1.2,
+          "pitch": 3.2
+        },
+        "podiumSignBand": 1.2
+      }
+    }
+  }
+}

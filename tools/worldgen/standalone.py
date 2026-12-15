@@ -1,0 +1,8 @@
+import pathlib, re, json, gzip, base64
+root=pathlib.Path(__file__).resolve().parents[2]
+html=(root/'index.html').read_text();data=json.loads((root/'assets/game/world/ikseon.json').read_text());binary=base64.b64encode(gzip.compress((root/'assets/game/world/ikseon.bin').read_bytes(),compresslevel=5,mtime=0)).decode();scripts=[]
+for path in ['runtime/physics.js','world/original-shaders.js','world/light-field.js','world/original-look.js','world/world.js','runtime/main.js']:
+ s=(root/'dist'/path).read_text();s=re.sub(r'^import[^\n]*\n','',s,flags=re.M);s=re.sub(r'^export\s+(?=(?:const|class|async|function))','',s,flags=re.M);scripts.append(s)
+patterns=json.loads((root/'assets/game/world/patterns.json').read_text());patternBinary=base64.b64encode(gzip.compress((root/'assets/game/world/patterns.bin').read_bytes(),compresslevel=5,mtime=0)).decode();main='\n'.join(scripts);main=main.replace('bin = bytes.buffer;', 'bin = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();');main=main.replace('patternBin = pb.buffer;', 'patternBin = await new Response(new Blob([pb]).stream().pipeThrough(new DecompressionStream(\"gzip\"))).arrayBuffer();');assert main.count('DecompressionStream')==2
+payload='window.D21_EMBEDDED={data:'+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')+',binary:"'+binary+'",patterns:'+json.dumps(patterns,separators=(',',':'))+',patternBinary:"'+patternBinary+'"};\n'+main
+html=html.replace('<script type="module" src="dist/runtime/main.js"></script>','<script type="module">'+payload+'</script>');(root.parent/'SEOUL-D21-world-retail-v5.html').write_text(html);print('Standalone HTML written')

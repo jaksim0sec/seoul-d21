@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.16)
+project(D21Worldgen LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+add_executable(d21_export export.cpp engine/core/json.cpp engine/core/fs.cpp engine/world/geom.cpp engine/world/site.cpp engine/world/builder.cpp engine/world/facade.cpp engine/world/props.cpp engine/world/district.cpp)
+target_include_directories(d21_export PRIVATE third_party/glad/include)
+add_executable(d21_textures textures.cpp engine/gfx/texgen.cpp)

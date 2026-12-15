@@ -1,0 +1,639 @@
+{
+  "water": {
+    "sku": "water",
+    "family": "water",
+    "name": "맑은샘",
+    "flavor": "생수",
+    "shape": "bottle"
+  },
+  "tea": {
+    "sku": "tea",
+    "family": "tea",
+    "name": "보리차",
+    "flavor": "고소한 보리",
+    "shape": "bottle"
+  },
+  "juice": {
+    "sku": "juice",
+    "family": "juice",
+    "name": "귤 한모금",
+    "flavor": "제주 감귤",
+    "shape": "bottle"
+  },
+  "soda": {
+    "sku": "soda",
+    "family": "soda",
+    "name": "라임소다",
+    "flavor": "탄산음료",
+    "shape": "can"
+  },
+  "coffee": {
+    "sku": "coffee",
+    "family": "coffee",
+    "name": "아침커피",
+    "flavor": "카페라떼",
+    "shape": "can"
+  },
+  "milk": {
+    "sku": "milk",
+    "family": "milk",
+    "name": "하얀목장",
+    "flavor": "우유",
+    "shape": "carton"
+  },
+  "chips": {
+    "sku": "chips",
+    "family": "chips",
+    "name": "바삭감자",
+    "flavor": "소금맛",
+    "shape": "bag"
+  },
+  "onion": {
+    "sku": "onion",
+    "family": "onion",
+    "name": "양파링",
+    "flavor": "고소한 맛",
+    "shape": "bag"
+  },
+  "cracker": {
+    "sku": "cracker",
+    "family": "cracker",
+    "name": "밀크샌드",
+    "flavor": "비스킷",
+    "shape": "box"
+  },
+  "choco": {
+    "sku": "choco",
+    "family": "choco",
+    "name": "초코한입",
+    "flavor": "초콜릿",
+    "shape": "box"
+  },
+  "ramencup": {
+    "sku": "ramencup",
+    "family": "ramencup",
+    "name": "온기라면",
+    "flavor": "얼큰한맛",
+    "shape": "cup"
+  },
+  "ramenbag": {
+    "sku": "ramenbag",
+    "family": "ramenbag",
+    "name": "국물라면",
+    "flavor": "진한 국물",
+    "shape": "bag"
+  },
+  "rice": {
+    "sku": "rice",
+    "family": "rice",
+    "name": "든든한끼",
+    "flavor": "즉석밥",
+    "shape": "cup"
+  },
+  "tissue": {
+    "sku": "tissue",
+    "family": "tissue",
+    "name": "포근티슈",
+    "flavor": "휴대용",
+    "shape": "box"
+  },
+  "soap": {
+    "sku": "soap",
+    "family": "soap",
+    "name": "깨끗한 하루",
+    "flavor": "비누",
+    "shape": "box"
+  },
+  "meal": {
+    "sku": "meal",
+    "family": "meal",
+    "name": "한끼도시락",
+    "flavor": "간편식",
+    "shape": "tray"
+  },
+  "bread": {
+    "sku": "bread",
+    "family": "bread",
+    "name": "부드러운빵",
+    "flavor": "우유크림",
+    "shape": "bag"
+  },
+  "candy": {
+    "sku": "candy",
+    "family": "candy",
+    "name": "과일한알",
+    "flavor": "젤리",
+    "shape": "bag"
+  },
+  "sports": {
+    "sku": "sports",
+    "family": "sports",
+    "name": "파도",
+    "flavor": "이온음료",
+    "shape": "bottle"
+  },
+  "tomato": {
+    "sku": "tomato",
+    "family": "tomato",
+    "name": "토마토스프",
+    "flavor": "간편식",
+    "shape": "can"
+  },
+  "granola": {
+    "sku": "granola",
+    "family": "granola",
+    "name": "아침곡물",
+    "flavor": "오트바",
+    "shape": "box"
+  },
+  "seaweed": {
+    "sku": "seaweed",
+    "family": "seaweed",
+    "name": "바다김",
+    "flavor": "구운김",
+    "shape": "bag"
+  },
+  "cookie": {
+    "sku": "cookie",
+    "family": "cookie",
+    "name": "버터쿠키",
+    "flavor": "고소한맛",
+    "shape": "box"
+  },
+  "spark": {
+    "sku": "spark",
+    "family": "spark",
+    "name": "레몬스파클",
+    "flavor": "탄산음료",
+    "shape": "can"
+  },
+  "sku.0": {
+    "sku": "sku.0",
+    "family": "chips",
+    "name": "감자결",
+    "flavor": "허브솔트",
+    "shape": "bag"
+  },
+  "sku.1": {
+    "sku": "sku.1",
+    "family": "chips",
+    "name": "포테이토팝",
+    "flavor": "매콤바비큐",
+    "shape": "bag"
+  },
+  "sku.2": {
+    "sku": "sku.2",
+    "family": "chips",
+    "name": "노을칩",
+    "flavor": "버터구이",
+    "shape": "bag"
+  },
+  "sku.3": {
+    "sku": "sku.3",
+    "family": "onion",
+    "name": "어니언톡",
+    "flavor": "양파크림",
+    "shape": "bag"
+  },
+  "sku.4": {
+    "sku": "sku.4",
+    "family": "onion",
+    "name": "곡물동그리",
+    "flavor": "구운옥수수",
+    "shape": "bag"
+  },
+  "sku.5": {
+    "sku": "sku.5",
+    "family": "cracker",
+    "name": "달빛샌드",
+    "flavor": "바닐라",
+    "shape": "box"
+  },
+  "sku.6": {
+    "sku": "sku.6",
+    "family": "cracker",
+    "name": "참깨바삭",
+    "flavor": "통참깨",
+    "shape": "box"
+  },
+  "sku.7": {
+    "sku": "sku.7",
+    "family": "choco",
+    "name": "카카오숲",
+    "flavor": "진한카카오",
+    "shape": "box"
+  },
+  "sku.8": {
+    "sku": "sku.8",
+    "family": "choco",
+    "name": "스윗블록",
+    "flavor": "크런치",
+    "shape": "box"
+  },
+  "sku.9": {
+    "sku": "sku.9",
+    "family": "candy",
+    "name": "복숭아젤리",
+    "flavor": "말랑말랑",
+    "shape": "bag"
+  },
+  "sku.10": {
+    "sku": "sku.10",
+    "family": "candy",
+    "name": "청포도톡",
+    "flavor": "상큼한맛",
+    "shape": "bag"
+  },
+  "sku.11": {
+    "sku": "sku.11",
+    "family": "candy",
+    "name": "베리팝",
+    "flavor": "딸기맛",
+    "shape": "bag"
+  },
+  "sku.12": {
+    "sku": "sku.12",
+    "family": "cookie",
+    "name": "소담쿠키",
+    "flavor": "버터풍미",
+    "shape": "box"
+  },
+  "sku.13": {
+    "sku": "sku.13",
+    "family": "cookie",
+    "name": "오후과자",
+    "flavor": "초코칩",
+    "shape": "box"
+  },
+  "sku.14": {
+    "sku": "sku.14",
+    "family": "granola",
+    "name": "고소한아침",
+    "flavor": "견과곡물",
+    "shape": "box"
+  },
+  "sku.15": {
+    "sku": "sku.15",
+    "family": "seaweed",
+    "name": "소금바다",
+    "flavor": "참기름맛",
+    "shape": "bag"
+  },
+  "sku.16": {
+    "sku": "sku.16",
+    "family": "bread",
+    "name": "몽글빵",
+    "flavor": "크림치즈",
+    "shape": "bag"
+  },
+  "sku.17": {
+    "sku": "sku.17",
+    "family": "ramenbag",
+    "name": "붉은국물",
+    "flavor": "매운맛",
+    "shape": "bag"
+  },
+  "sku.18": {
+    "sku": "sku.18",
+    "family": "ramenbag",
+    "name": "멸치한그릇",
+    "flavor": "맑은국물",
+    "shape": "bag"
+  },
+  "sku.19": {
+    "sku": "sku.19",
+    "family": "chips",
+    "name": "감자소풍",
+    "flavor": "갈릭 버터",
+    "shape": "bag"
+  },
+  "sku.20": {
+    "sku": "sku.20",
+    "family": "chips",
+    "name": "감자연구소",
+    "flavor": "트러플 소금",
+    "shape": "bag"
+  },
+  "sku.21": {
+    "sku": "sku.21",
+    "family": "chips",
+    "name": "칩앤칩",
+    "flavor": "스위트칠리",
+    "shape": "bag"
+  },
+  "sku.22": {
+    "sku": "sku.22",
+    "family": "chips",
+    "name": "포슬칩",
+    "flavor": "사워크림",
+    "shape": "bag"
+  },
+  "sku.23": {
+    "sku": "sku.23",
+    "family": "chips",
+    "name": "감자골",
+    "flavor": "구운소금",
+    "shape": "bag"
+  },
+  "sku.24": {
+    "sku": "sku.24",
+    "family": "chips",
+    "name": "크런치웨이",
+    "flavor": "매콤치즈",
+    "shape": "bag"
+  },
+  "sku.25": {
+    "sku": "sku.25",
+    "family": "onion",
+    "name": "링바삭",
+    "flavor": "어니언",
+    "shape": "bag"
+  },
+  "sku.26": {
+    "sku": "sku.26",
+    "family": "onion",
+    "name": "옥수수랑",
+    "flavor": "콘스낵",
+    "shape": "bag"
+  },
+  "sku.27": {
+    "sku": "sku.27",
+    "family": "onion",
+    "name": "바삭고리",
+    "flavor": "체다치즈",
+    "shape": "bag"
+  },
+  "sku.28": {
+    "sku": "sku.28",
+    "family": "onion",
+    "name": "프레첼톡",
+    "flavor": "솔티",
+    "shape": "bag"
+  },
+  "sku.29": {
+    "sku": "sku.29",
+    "family": "cracker",
+    "name": "설레는샌드",
+    "flavor": "우유크림",
+    "shape": "box"
+  },
+  "sku.30": {
+    "sku": "sku.30",
+    "family": "cracker",
+    "name": "크림하우스",
+    "flavor": "코코아",
+    "shape": "box"
+  },
+  "sku.31": {
+    "sku": "sku.31",
+    "family": "cracker",
+    "name": "소금정원",
+    "flavor": "치즈크래커",
+    "shape": "box"
+  },
+  "sku.32": {
+    "sku": "sku.32",
+    "family": "cracker",
+    "name": "담백한끼",
+    "flavor": "곡물크래커",
+    "shape": "box"
+  },
+  "sku.33": {
+    "sku": "sku.33",
+    "family": "choco",
+    "name": "카카오온",
+    "flavor": "밀크초콜릿",
+    "shape": "box"
+  },
+  "sku.34": {
+    "sku": "sku.34",
+    "family": "choco",
+    "name": "초코칸",
+    "flavor": "크런치",
+    "shape": "box"
+  },
+  "sku.35": {
+    "sku": "sku.35",
+    "family": "choco",
+    "name": "달콤조각",
+    "flavor": "아몬드",
+    "shape": "box"
+  },
+  "sku.36": {
+    "sku": "sku.36",
+    "family": "choco",
+    "name": "브라운쉘",
+    "flavor": "카카오",
+    "shape": "box"
+  },
+  "sku.37": {
+    "sku": "sku.37",
+    "family": "cookie",
+    "name": "오븐편지",
+    "flavor": "버터쿠키",
+    "shape": "box"
+  },
+  "sku.38": {
+    "sku": "sku.38",
+    "family": "cookie",
+    "name": "하루굽기",
+    "flavor": "밀크쿠키",
+    "shape": "box"
+  },
+  "sku.39": {
+    "sku": "sku.39",
+    "family": "cookie",
+    "name": "파삭쿠키",
+    "flavor": "초코칩",
+    "shape": "box"
+  },
+  "sku.40": {
+    "sku": "sku.40",
+    "family": "cookie",
+    "name": "쿠키문",
+    "flavor": "소금버터",
+    "shape": "box"
+  },
+  "sku.41": {
+    "sku": "sku.41",
+    "family": "granola",
+    "name": "곡물다움",
+    "flavor": "아몬드오트",
+    "shape": "box"
+  },
+  "sku.42": {
+    "sku": "sku.42",
+    "family": "granola",
+    "name": "오트하모니",
+    "flavor": "허니넛",
+    "shape": "box"
+  },
+  "sku.43": {
+    "sku": "sku.43",
+    "family": "granola",
+    "name": "아침의숲",
+    "flavor": "견과바",
+    "shape": "box"
+  },
+  "sku.44": {
+    "sku": "sku.44",
+    "family": "seaweed",
+    "name": "섬김",
+    "flavor": "들기름",
+    "shape": "bag"
+  },
+  "sku.45": {
+    "sku": "sku.45",
+    "family": "seaweed",
+    "name": "바다한장",
+    "flavor": "구운소금",
+    "shape": "bag"
+  },
+  "sku.46": {
+    "sku": "sku.46",
+    "family": "seaweed",
+    "name": "검푸른김",
+    "flavor": "바삭김",
+    "shape": "bag"
+  },
+  "sku.47": {
+    "sku": "sku.47",
+    "family": "bread",
+    "name": "크림구름",
+    "flavor": "우유크림",
+    "shape": "bag"
+  },
+  "sku.48": {
+    "sku": "sku.48",
+    "family": "bread",
+    "name": "우유빵집",
+    "flavor": "버터크림",
+    "shape": "bag"
+  },
+  "sku.49": {
+    "sku": "sku.49",
+    "family": "bread",
+    "name": "모닝포켓",
+    "flavor": "슈크림",
+    "shape": "bag"
+  },
+  "sku.50": {
+    "sku": "sku.50",
+    "family": "candy",
+    "name": "젤리산책",
+    "flavor": "복숭아",
+    "shape": "bag"
+  },
+  "sku.51": {
+    "sku": "sku.51",
+    "family": "candy",
+    "name": "포도한송이",
+    "flavor": "청포도",
+    "shape": "bag"
+  },
+  "sku.52": {
+    "sku": "sku.52",
+    "family": "candy",
+    "name": "딸기정원",
+    "flavor": "딸기",
+    "shape": "bag"
+  },
+  "sku.53": {
+    "sku": "sku.53",
+    "family": "candy",
+    "name": "쫀득데이",
+    "flavor": "믹스베리",
+    "shape": "bag"
+  },
+  "sku.54": {
+    "sku": "sku.54",
+    "family": "candy",
+    "name": "말랑포켓",
+    "flavor": "화이트피치",
+    "shape": "bag"
+  },
+  "sku.55": {
+    "sku": "sku.55",
+    "family": "ramenbag",
+    "name": "매콤한밤",
+    "flavor": "매운국물",
+    "shape": "bag"
+  },
+  "sku.56": {
+    "sku": "sku.56",
+    "family": "ramenbag",
+    "name": "국물한술",
+    "flavor": "가쓰오맛",
+    "shape": "bag"
+  },
+  "sku.57": {
+    "sku": "sku.57",
+    "family": "ramenbag",
+    "name": "불꽃면",
+    "flavor": "얼큰한맛",
+    "shape": "bag"
+  },
+  "sku.58": {
+    "sku": "sku.58",
+    "family": "ramenbag",
+    "name": "맑은오늘",
+    "flavor": "멸치국물",
+    "shape": "bag"
+  },
+  "sku.59": {
+    "sku": "sku.59",
+    "family": "ramencup",
+    "name": "온기한컵",
+    "flavor": "매콤국물",
+    "shape": "cup"
+  },
+  "sku.60": {
+    "sku": "sku.60",
+    "family": "ramencup",
+    "name": "한그릇면",
+    "flavor": "담백국물",
+    "shape": "cup"
+  },
+  "sku.61": {
+    "sku": "sku.61",
+    "family": "ramencup",
+    "name": "매운정거장",
+    "flavor": "매콤한맛",
+    "shape": "cup"
+  },
+  "sku.62": {
+    "sku": "sku.62",
+    "family": "ramencup",
+    "name": "국물여행",
+    "flavor": "멸치국물",
+    "shape": "cup"
+  },
+  "sku.63": {
+    "sku": "sku.63",
+    "family": "chips",
+    "name": "버터바삭",
+    "flavor": "허니버터",
+    "shape": "bag"
+  },
+  "sku.64": {
+    "sku": "sku.64",
+    "family": "onion",
+    "name": "콘크런치",
+    "flavor": "고소한맛",
+    "shape": "bag"
+  },
+  "sku.65": {
+    "sku": "sku.65",
+    "family": "cracker",
+    "name": "치즈틈새",
+    "flavor": "체다크래커",
+    "shape": "box"
+  },
+  "sku.66": {
+    "sku": "sku.66",
+    "family": "candy",
+    "name": "과즙젤리",
+    "flavor": "청포도맛",
+    "shape": "bag"
+  }
+}
