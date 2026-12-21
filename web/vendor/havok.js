@@ -18,5 +18,3 @@ else if (typeof define === 'function' && define['amd'])
   define([], () => HavokPhysics);
 else
     globalThis["HavokPhysics"] = HavokPhysics;
-</script>
-<script>

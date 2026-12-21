@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SEOUL D21 — 익선동</title>
+<link rel="stylesheet" href="./web/style.css">
+<script src="./web/gamepad.js" defer></script>
+<script src="./web/vendor/babylon.js" defer></script>
+<script src="./web/vendor/babylon.loaders.js" defer></script>
+<script src="./web/vendor/havok.js" defer></script>
+<script type="module" src="./web/start.js"></script>
+</head>
+<body>
+<canvas id="render" tabindex="0" aria-label="익선동"></canvas><div id="overlay"><div class="brand"><strong>SEOUL D21</strong><small>익선동</small></div><div class="tools"><select id="station" aria-label="시내 위치"></select><button id="view">시점 전환</button><button id="reset">구역 리셋</button></div><div class="cross"></div><div class="prompt" id="prompt" hidden></div><div class="meta"><div id="status">초기화 중</div><div id="state"></div><div id="coords"></div></div><div class="controls">화면 클릭 · 시선 / WASD 이동 / Shift 달리기 / Space 점프 / E 상호작용 / Q 놓기 / V 시점</div><div id="stick"><div id="knob"></div></div><div id="touch-actions"><button data-act="view">시점</button><button data-act="secondary">놓기</button><button data-act="interact">잡기</button><button data-act="jump">점프</button></div></div><div class="loading" id="loading"><h1>SEOUL D21</h1><p id="loading-text">렌더링 엔진 초기화 중</p></div>
+</body>
+</html>

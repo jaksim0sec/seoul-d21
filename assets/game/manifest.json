@@ -1,14 +1,13 @@
 {
-  "sha256": "0e5c2506f70c3e11b023e4cc259b54ba6704bfb26970336a422d5f9fc6278b56",
   "assets": {
     "human": [
-      "assets/game/human.000.bin"
+      "assets/game/human.glb"
     ],
     "havok": [
-      "assets/game/havok.000.bin"
+      "assets/game/havok.wasm"
     ],
     "light": [
-      "assets/game/light.000.bin"
+      "assets/game/lighting.rgba"
     ],
     "patterns": [
       "assets/game/patterns.000.bin",
