@@ -17,4 +17,10 @@
 - [개발 방향](docs/development.md)
 - [에셋 관리](assets/README.md)
 
-현재는 초기 기획 및 자산 수집 단계이며, 실행 가능한 게임이나 확정된 엔진은 아직 없다.
+## 익선동 플레이 빌드
+
+Python 3에서 저장소 루트의 `python build.py`를 실행하고 생성된 `SEOUL-D21-city-v15.html`을 WebGL 2 지원 브라우저에서 연다. Windows에서는 `py build.py`도 가능하다.
+
+하루24 익선북점 앞에서 시작한다. WASD 이동, Shift 달리기, Space 점프, E 상호작용, Q 놓기, V 시점 전환.
+
+World Retail v5의 익선동 맵과 Motion v15의 캐릭터를 결합했다. 연결 코드는 `src/3-city-link.0.in`, 캐릭터 코드는 `src/7-motion.0.in`에 있다. 빌드 시 src의 조각을 이름 순서로 합치고 assets/game/manifest.json에 기록된 순서대로 자산을 삽입한다. 결과물의 SHA-256을 원본과 대조한다.

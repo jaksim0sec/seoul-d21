@@ -1,0 +1,48 @@
+{
+  "sha256": "0e5c2506f70c3e11b023e4cc259b54ba6704bfb26970336a422d5f9fc6278b56",
+  "assets": {
+    "human": [
+      "assets/game/human.000.bin"
+    ],
+    "havok": [
+      "assets/game/havok.000.bin"
+    ],
+    "light": [
+      "assets/game/light.000.bin"
+    ],
+    "patterns": [
+      "assets/game/patterns.000.bin",
+      "assets/game/patterns.001.bin",
+      "assets/game/patterns.002.bin",
+      "assets/game/patterns.003.bin",
+      "assets/game/patterns.004.bin"
+    ],
+    "ikseon": [
+      "assets/game/ikseon.000.bin",
+      "assets/game/ikseon.001.bin",
+      "assets/game/ikseon.002.bin",
+      "assets/game/ikseon.003.bin",
+      "assets/game/ikseon.004.bin",
+      "assets/game/ikseon.005.bin",
+      "assets/game/ikseon.006.bin",
+      "assets/game/ikseon.007.bin",
+      "assets/game/ikseon.008.bin",
+      "assets/game/ikseon.009.bin",
+      "assets/game/ikseon.010.bin",
+      "assets/game/ikseon.011.bin",
+      "assets/game/ikseon.012.bin",
+      "assets/game/ikseon.013.bin",
+      "assets/game/ikseon.014.bin",
+      "assets/game/ikseon.015.bin",
+      "assets/game/ikseon.016.bin",
+      "assets/game/ikseon.017.bin",
+      "assets/game/ikseon.018.bin",
+      "assets/game/ikseon.019.bin",
+      "assets/game/ikseon.020.bin",
+      "assets/game/ikseon.021.bin",
+      "assets/game/ikseon.022.bin",
+      "assets/game/ikseon.023.bin",
+      "assets/game/ikseon.024.bin"
+    ]
+  }
+}
