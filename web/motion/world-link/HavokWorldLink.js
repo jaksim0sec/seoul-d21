@@ -39,6 +39,7 @@ class HavokWorldLink {
     owners = new Map();
     closedFrames = new Map();
     values = new Map();
+    articulatedTargets = new Map();
     pendingRestore = [];
     time = 0;
     constructor(scene) {
@@ -56,8 +57,17 @@ class HavokWorldLink {
                 s._step(dt);
             // 세션 없는 문·서랍은 현재 값 위치에 매 스텝 고정. ANIMATED 강체는 목표 지정을 멈추면 마지막 속도로 계속 돈다.
             for (const spec of this.specs)
-                if ((spec.hinge || spec.slide) && !this.sessions.has(spec.id))
-                    this.applyArticulated(spec, this.values.get(spec.id) ?? 0);
+                if ((spec.hinge || spec.slide) && !this.sessions.has(spec.id)){
+                    let value=this.values.get(spec.id)??0;
+                    const target=this.articulatedTargets.get(spec.id);
+                    if(target){
+                        const diff=target.value-value;
+                        value+=Math.sign(diff)*Math.min(Math.abs(diff),target.speed*dt);
+                        this.values.set(spec.id,value);
+                        if(Math.abs(value-target.value)<1e-5)this.articulatedTargets.delete(spec.id);
+                    }
+                    this.applyArticulated(spec,value);
+                }
             for (let i = this.pendingRestore.length - 1; i >= 0; i--) {
                 const p = this.pendingRestore[i];
                 if (this.time >= p.until) {
@@ -104,10 +114,17 @@ class HavokWorldLink {
         if (i < 0)
             return;
         this.sessions.get(id)?.end();
+        this.articulatedTargets.delete(id);
         this.specsByBody.delete(this.specs[i].body);
         this.specs.splice(i, 1);
     }
     /** 외부에서 hinge/slide 값 읽기(저장·UI용). */
+    setArticulatedTarget(id,value,speed=1){
+        const spec=this.specs.find(s=>s.id===id), art=spec?.hinge??spec?.slide;
+        if(!art || this.sessions.has(id))return false;
+        this.articulatedTargets.set(id,{value:Math.max(art.min,Math.min(art.max,value)),speed:Math.max(.01,Math.abs(speed))});
+        return true;
+    }
     articulatedValue(id) {
         return this.values.get(id);
     }
@@ -297,6 +314,7 @@ class HavokWorldLink {
                 if (owner && owner !== actorId)
                     return null;
                 self.sessions.get(spec.id)?.end();
+                self.articulatedTargets.delete(spec.id);
                 const s = self.makeSession(spec, actorId);
                 self.sessions.set(spec.id, s);
                 self.owners.set(spec.id, actorId);
@@ -439,3 +457,4 @@ function gripWorld(spec, i, outPos, outNormal) {
 
 
 }
+

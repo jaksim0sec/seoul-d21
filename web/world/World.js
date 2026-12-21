@@ -50,17 +50,34 @@ class OriginalLook {
     contactMaterial;
     sun;
     settings;
+    renderRecords = [];
+    visibilityAt = null;
+    performanceTier = 0;
+    contactEnabled = true;
     constructor(scene, lighting, meta, bytes, lightField){
         this.scene = scene;
         const b = B();
         if (scene.getEngine().webGLVersion < 2) throw Error('Original Seoul shading requires WebGL2');
+        const mobile = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+        const maxTexture = Math.min(scene.getEngine().getCaps().maxTextureSize || 4096,mobile?2048:4096);
         let offset = 0;
         for (const [i, p] of meta.patterns.entries()){
             const N = p.size ?? meta.size, stride = N * N * 4;
             const tex = (at)=>{
-                const t = new b.RawTexture(new Uint8Array(bytes, at, stride), N, N, b.Engine.TEXTUREFORMAT_RGBA, scene, true, false, b.Texture.TRILINEAR_SAMPLINGMODE, b.Engine.TEXTURETYPE_UNSIGNED_BYTE);
+                const source = new Uint8Array(bytes, at, stride), size = Math.min(N,maxTexture);
+                let pixels=source;
+                if(size<N){
+                    pixels=new Uint8Array(size*size*4);
+                    const scale=N/size;
+                    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+                        const from=(Math.min(N-1,Math.floor((y+.5)*scale))*N+Math.min(N-1,Math.floor((x+.5)*scale)))*4;
+                        const to=(y*size+x)*4;
+                        pixels[to]=source[from]; pixels[to+1]=source[from+1]; pixels[to+2]=source[from+2]; pixels[to+3]=source[from+3];
+                    }
+                }
+                const t = new b.RawTexture(pixels, size, size, b.Engine.TEXTUREFORMAT_RGBA, scene, true, false, b.Texture.TRILINEAR_SAMPLINGMODE, b.Engine.TEXTURETYPE_UNSIGNED_BYTE);
                 t.wrapU = t.wrapV = p.name === 'haru-atlas' ? b.Texture.CLAMP_ADDRESSMODE : b.Texture.WRAP_ADDRESSMODE;
-                t.anisotropicFilteringLevel = 8;
+                t.anisotropicFilteringLevel = mobile ? 2 : 8;
                 t.gammaSpace = false;
                 return t;
             };
@@ -247,7 +264,8 @@ class OriginalLook {
         this.sky = s;
         return mesh;
     }
-    enableShadows(camera) {
+    enableShadows(camera, mobile = false, additionalCasters = []) {
+        this.mobile = mobile;
         const b = B(), scene = this.scene;
         this.lightCamera = new b.FreeCamera('sun-shadow-camera', new b.Vector3(0, 100, 0), scene);
         this.lightCamera.mode = b.Camera.ORTHOGRAPHIC_CAMERA;
@@ -257,7 +275,7 @@ class OriginalLook {
         this.lightCamera.orthoRight = 48;
         this.lightCamera.orthoTop = 48;
         this.lightCamera.orthoBottom = -48;
-        this.shadow = new b.RenderTargetTexture('original-sun-depth', 3072, scene, false, true, b.Engine.TEXTURETYPE_UNSIGNED_BYTE, false, b.Texture.NEAREST_SAMPLINGMODE, true);
+        this.shadow = new b.RenderTargetTexture('original-sun-depth', mobile?1024:2048, scene, false, true, b.Engine.TEXTURETYPE_UNSIGNED_BYTE, false, b.Texture.NEAREST_SAMPLINGMODE, true);
         this.shadow.activeCamera = this.lightCamera;
         this.shadow.clearColor = new b.Color4(1, 1, 1, 1);
         this.shadow.refreshRate = 1;
@@ -275,19 +293,28 @@ class OriginalLook {
             ]
         });
         this.depthMaterial.backFaceCulling = false;
-        const meshes = scene.meshes.filter((m)=>m.isVisible && m.material && this.materials.includes(m.material) && (m.material.alpha ?? 1) > .999);
-        this.shadow.renderList = meshes;
-        for (const m of meshes)this.shadow.setMaterialForRendering(m, this.depthMaterial);
+        const all = scene.meshes.filter(m=>m.isVisible && m.material && this.materials.includes(m.material));
+        const meshes = all.filter(m=>(m.material.alpha ?? 1) > .999);
+        const casters = [...meshes,...additionalCasters.filter(m=>m.isVisible && (m.material?.alpha??1)>.999)];
+        this.renderRecords = all.map(mesh=>{
+            mesh.computeWorldMatrix(true);
+            return {mesh, detail: mesh.name.endsWith('/detail') || mesh.metadata?.cityDetail === true || (mesh.name.startsWith('cell/') && mesh.name.endsWith('/true')),
+                fixed: !!mesh.metadata?.cityStatic};
+        });
+        this.shadowCasters = casters;
+        this.shadow.renderList = [];
+        for (const m of casters)this.shadow.setMaterialForRendering(m, this.depthMaterial);
         scene.customRenderTargets.push(this.shadow);
         scene.activeCamera = camera;
         this.contact = new b.RenderTargetTexture('metric-camera-depth', {
-            ratio: 1
+            ratio: mobile ? .35 : .5
         }, scene, false, true, b.Engine.TEXTURETYPE_UNSIGNED_BYTE, false, b.Texture.NEAREST_SAMPLINGMODE, true);
         this.contact.activeCamera = camera;
         this.contact.clearColor = new b.Color4(1, 1, 1, 1);
         this.contact.renderParticles = false;
         this.contact.renderSprites = false;
-        this.contact.renderList = meshes;
+        this.contact.renderList = [];
+        this.contactCasters=meshes;
         this.contactMaterial = new b.ShaderMaterial('metric-depth', scene, {
             vertexSource: 'precision highp float;attribute vec3 position;uniform mat4 worldViewProjection;void main(){gl_Position=worldViewProjection*vec4(position,1.);}',
             fragmentSource: 'precision highp float;void main(){float d=min(1./gl_FragCoord.w/120.,.999999);vec3 e=fract(d*vec3(1.,255.,65025.));e-=e.yzz*vec3(1./255.,1./255.,0.);gl_FragColor=vec4(e,1.);}'
@@ -305,27 +332,68 @@ class OriginalLook {
         for (const m of this.materials){
             m.setTexture('uShadow', this.shadow);
             m.setFloat('uHasShadow', 1);
+            m.setFloat('uShadowTexel', 1/(mobile?1024:2048));
             m.setTexture('uContactDepth', this.contact);
             m.setFloat('uHasContact', 1);
         }
-        this.update(camera);
+        this.setPerformanceTier(mobile?1:0);
+        this.update(camera,true);
+    }
+    setPerformanceTier(tier){
+        tier=Math.max(0,Math.min(2,tier));
+        const enabled=tier===0;
+        if(enabled!==this.contactEnabled){
+            this.contactEnabled=enabled;
+            const targets=this.scene.customRenderTargets;
+            const i=targets.indexOf(this.contact);
+            if(enabled&&i<0)targets.push(this.contact);else if(!enabled&&i>=0)targets.splice(i,1);
+            for(const m of this.materials)m.setFloat('uHasContact',enabled?1:0);
+        }
+        if(tier!==this.performanceTier){
+            this.performanceTier=tier;
+            this.visibilityAt=null;
+        }
     }
     setStudy(mode) {
         this.study = Math.max(0, Math.min(5, mode));
         for (const m of this.materials)m.setFloat('uStudy', this.study);
         if (this.sky) this.sky.setFloat('uStudy', this.study);
     }
-    update(camera) {
+    distanceSquared(mesh,position){
+        const bb=mesh.getBoundingInfo().boundingBox, lo=bb.minimumWorld, hi=bb.maximumWorld;
+        const dx=Math.max(lo.x-position.x,0,position.x-hi.x);
+        const dy=Math.max(lo.y-position.y,0,position.y-hi.y);
+        const dz=Math.max(lo.z-position.z,0,position.z-hi.z);
+        return dx*dx+dy*dy+dz*dz;
+    }
+    update(camera, force=false) {
+        if(!camera)return;
         for (const m of this.materials)m.setVector3('uCamPos', camera.position);
         if (this.sky) this.sky.setVector3('uCamPos', camera.position);
         if (this.lightCamera) {
-            const center = camera.position.add(camera.getForwardRay().direction.scale(18));
+            const b=B(),pos=camera.position;
+            // Update culling only after spatial movement. Dynamic bodies stay enabled.
+            if(force || !this.visibilityAt || b.Vector3.DistanceSquared(pos,this.visibilityAt)>9){
+                this.visibilityAt=pos.clone();
+                for(const rec of this.renderRecords){
+                    if(!rec.fixed)continue;
+                    const max=rec.detail?([46,30,20][this.performanceTier]):(this.performanceTier===2?130:this.mobile?160:240);
+                    const distance=this.distanceSquared(rec.mesh,pos);
+                    if(rec.mesh.isEnabled() && distance>(max+8)**2)rec.mesh.setEnabled(false);
+                    else if(!rec.mesh.isEnabled() && distance<max*max)rec.mesh.setEnabled(true);
+                }
+                const near=(m,r)=>m.isEnabled() && this.distanceSquared(m,pos)<r*r;
+                this.shadow.renderList=this.shadowCasters.filter(m=>near(m,[82,65,52][this.performanceTier]) && !(m.metadata?.cityDetail && this.distanceSquared(m,pos)>[48,31,20][this.performanceTier]**2));
+                this.contact.renderList=this.contactEnabled?this.contactCasters.filter(m=>near(m,55)):[];
+            }
+            const center = pos.add(camera.getForwardRay().direction.scale(18));
             this.lightCamera.position.copyFrom(center.add(this.sun.scale(160)));
             this.lightCamera.setTarget(center);
             this.lightVP = this.lightCamera.getViewMatrix(true).multiply(this.lightCamera.getProjectionMatrix(true));
+            const cameraVP=camera.getViewMatrix(true).multiply(camera.getProjectionMatrix(true));
             for (const m of this.materials){
                 m.setMatrix('uLightVP', this.lightVP);
-                m.setMatrix('uCameraVP', camera.getViewMatrix(true).multiply(camera.getProjectionMatrix(true)));
+                m.setMatrix('uCameraVP', cameraVP);
             }
         }
     }
@@ -358,6 +426,9 @@ class GameWorld {
     materials = [];
     staticRender = new Map();
     queries = new Map();
+    kinematics = [];
+    articulated = new Map();
+    link = null;
     constructor(scene, physics, look){
         this.scene = scene;
         this.physics = physics;
@@ -448,11 +519,13 @@ class GameWorld {
                 progress: 0
             };
             this.entities.set(r.id, live);
+            if(r.motion==='kinematic')this.kinematics.push(live);
             for (const g of r.geometry){
                 const mesh = this.mesh(r, g, bin, node);
                 if (r.collision && !g.detail) this.staticBody(mesh, live, surface(data.materials[g.material].id));
                 if (r.motion === 'static' && (data.materials[g.material].alpha ?? 1) > .999) {
-                    const key = r.cellId + '/' + g.material + '/' + g.detail;
+                    const detailCell=g.detail&&r.kind==='building' ? ':'+Math.floor(r.worldOrigin[0]/16)+':'+Math.floor(r.worldOrigin[2]/16) : '';
+                    const key = r.cellId + detailCell + '/' + g.material + '/' + g.detail;
                     let group = this.staticRender.get(key);
                     if (!group) {
                         group = [];
@@ -504,6 +577,7 @@ class GameWorld {
             }
             if (r.prop) this.prop(live);
             if (r.sign) this.sign(live);
+            if(r.motion==='static')node.freezeWorldMatrix();
         }
         for (const [key, meshes] of this.staticRender){
             if (meshes.length < 2) continue;
@@ -513,6 +587,7 @@ class GameWorld {
                 merged.name = 'cell/' + key;
                 merged.isPickable = false;
                 merged.receiveShadows = true;
+                merged.metadata = {cityStatic:true,cityDetail:key.endsWith('/true')};
                 merged.freezeWorldMatrix();
             }
         }
@@ -521,9 +596,9 @@ class GameWorld {
     mesh(r, g, bin, node) {
         const b = B(), m = new b.Mesh(r.id + '/' + g.material + (g.detail ? '/detail' : ''), this.scene), buf = new Float32Array(bin, g.vertexOffset, g.vertexCount * 9), p = new Float32Array(g.vertexCount * 3), n = new Float32Array(g.vertexCount * 3), uv = new Float32Array(g.vertexCount * 2), colors = new Float32Array(g.vertexCount * 4);
         for(let i = 0, j = 0; i < buf.length; i += 9, j++){
-            p.set(buf.subarray(i, i + 3), j * 3);
-            n.set(buf.subarray(i + 3, i + 6), j * 3);
-            uv.set(buf.subarray(i + 6, i + 8), j * 2);
+            p[j*3]=buf[i]; p[j*3+1]=buf[i+1]; p[j*3+2]=buf[i+2];
+            n[j*3]=buf[i+3]; n[j*3+1]=buf[i+4]; n[j*3+2]=buf[i+5];
+            uv[j*2]=buf[i+6]; uv[j*2+1]=buf[i+7];
             colors[j * 4] = buf[i + 8];
             colors[j * 4 + 3] = 1;
         }
@@ -535,6 +610,7 @@ class GameWorld {
         vd.indices = new Uint32Array(bin, g.indexOffset, g.indexCount);
         vd.applyToMesh(m);
         m.material = this.materials[g.material];
+        m.metadata={cityStatic:r.motion==='static',cityDetail:!!g.detail};
         m.parent = node;
         m.receiveShadows = true;
         m.isPickable = false;
@@ -550,7 +626,16 @@ class GameWorld {
         collider.computeWorldMatrix(true);
         collider.isVisible = false;
         collider.isPickable = false;
-        this.body(collider, new b.PhysicsShapeMesh(collider, this.scene), live, s);
+        const shape = new b.PhysicsShapeMesh(collider, this.scene);
+        // Havok copies the triangle buffers when creating the shape. Keep only a transform
+        // for the body, not a second GPU mesh with the same vertices, UVs and materials.
+        const host = new b.TransformNode(collider.name+'/host',this.scene);
+        host.position.copyFrom(collider.position);
+        host.rotationQuaternion=collider.rotationQuaternion.clone();
+        host.computeWorldMatrix(true);
+        this.body(host,shape,live,s);
+        collider.dispose(false,false);
+        host.freezeWorldMatrix();
     }
     body(node, shape, live, s) {
         const b = B();
@@ -560,6 +645,7 @@ class GameWorld {
         };
         const body = new b.PhysicsBody(node, live.entity.motion === 'dynamic' ? b.PhysicsMotionType.DYNAMIC : live.entity.motion === 'kinematic' ? b.PhysicsMotionType.ANIMATED : b.PhysicsMotionType.STATIC, false, this.scene);
         body.shape = shape;
+        if(live.entity.motion==='static'){body.disablePreStep=true;body.disableSync=true;}
         if (live.entity.motion === 'dynamic') body.setMassProperties({
             mass: 12
         });
@@ -821,7 +907,12 @@ class GameWorld {
             'close',
             'toggle'
         ].includes(req.action)) {
-            l.target = req.action === 'open' ? 1 : req.action === 'close' ? 0 : 1 - l.target;
+            const art=this.articulated.get(l.record.id);
+            if(art && this.link){
+                const progress=(this.link.articulatedValue(l.record.id)??0)/art.max;
+                l.target=req.action==='open'?1:req.action==='close'?0:((this.link.articulatedTargets.get(l.record.id)?.value??progress*art.max)>art.max*.5?0:1);
+                if(!this.link.setArticulatedTarget(l.record.id,l.target*art.max,art.max/1.1))return {accepted:false,reason:'object held'};
+            }else l.target = req.action === 'open' ? 1 : req.action === 'close' ? 0 : 1 - l.target;
         } else if (l.record.prop === 'platform' && [
             'raise',
             'lower',
@@ -848,10 +939,20 @@ class GameWorld {
     }
     advance(dt) {
         const b = B();
-        for (const l of this.entities.values()){
-            if (l.entity.motion !== 'kinematic' || !l.bodies.length) continue;
+        for (const l of this.kinematics){
+            if(!l.bodies.length)continue;
+            const art=this.articulated.get(l.record.id);
+            if(art&&this.link){
+                const progress=(this.link.articulatedValue(l.record.id)??0)/art.max;
+                l.entity.state.moving=Math.abs(l.progress-progress)>1e-5;
+                l.progress=progress;
+                l.entity.state.open=progress>.999;
+                if(!l.entity.state.moving && !this.link.articulatedTargets.has(l.record.id))l.target=progress;
+                continue;
+            }
             const diff = l.target - l.progress;
             if (Math.abs(diff) < 1e-5) {
+                if(l.entity.state.moving || l.stopNext){l.bodies[0].setTargetTransform(l.node.position,l.node.rotationQuaternion);l.stopNext=false;}
                 l.entity.state.moving = false;
                 continue;
             }
@@ -867,6 +968,7 @@ class GameWorld {
             }
             if (l.record.prop === 'platform') p.y += 2 * l.progress;
             l.bodies[0].setTargetTransform(p, rot);
+            l.stopNext=true;
             l.entity.state.open = !!(l.record.operable || l.record.storeDoor) && l.progress > .999;
             l.entity.state.raised = l.record.prop === 'platform' && l.progress > .999;
         }
@@ -881,3 +983,4 @@ class GameWorld {
 
 
 export { OriginalLook, GameWorld };
+

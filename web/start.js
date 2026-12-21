@@ -1,3 +1,4 @@
+import citySystems from "./motion/city/CitySystems.js";
 import module0 from "./motion/app/main.js";
 import module1 from "./motion/character/CharacterSystem.js";
 import module2 from "./motion/character/behavior/BehaviorController.js";
@@ -22,6 +23,7 @@ import module20 from "./motion/world-link/types.js";
 import {loadCity} from "./world/City.js";
 import {loadBinary} from "./assets.js";
 const modules = {
+  "city/CitySystems": citySystems,
   "app/main": module0,
   "character/CharacterSystem": module1,
   "character/behavior/BehaviorController": module2,
@@ -84,3 +86,4 @@ start().catch(err => {
   console.error(err);
   status.textContent = "초기화 실패: " + (err instanceof Error ? err.message : String(err));
 });
+

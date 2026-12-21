@@ -10,7 +10,13 @@ Pages 설정에서 **Deploy from a branch → main → / (root)** 를 선택한�
 
 로컬에서는 저장소 루트에서 `python -m http.server 8080` 실행 후 `http://localhost:8080/` 접속. WebGL 2 지원 브라우저가 필요하다.
 
-하루24 익선북점 앞에서 시작한다. WASD 이동, Shift 달리기, Space 점프, E 상호작용, Q 놓기, V 시점 전환. 모바일 터치 입력도 지원한다.
+하루24 익선북점 앞에서 시작한다. WASD 이동, Shift 달리기, Space 점프, E 상호작용, Q 놓기, V 시점 전환. 모바일 터치 입력도 지원한다. 구역 메뉴에서 돈화문로 차량, 상점 적재 발판, 대로변 공사 사무소로 이동할 수 있다. 차량은 E로 탑승/하차, Q로 좌석 전환. 공사 사무소에는 엘리베이터와 원본 v15 서랍, 운반 및 밀기 상자가 있다.
+
+시내 문과 적재 발판은 캐릭터·월드 쪽에서 동일한 상태를 사용한다. 설정의 월드 동작 확인 버튼에서도 이전 월드의 문 전환, 발판 전환, 창고 상자 충격을 사용할 수 있다.
+
+프레임률에 따라 화면 해상도, 상세 메시 거리와 접촉광 렌더링 비용을 자동 조절한다. 물리 충돌은 거리 기반 렌더링과 독립적으로 유지된다.
+
+회귀 검증은 저장소 루트에서 Node.js 24 이상을 사용해 `node --max-old-space-size=6000 tests/city-smoke.mjs`로 실행한다. Babylon NullEngine 및 실제 Havok/GLB/월드 데이터를 사용하며, 화면 렌더링과 브라우저 입력 기기는 별도 검증 대상이다.
 
 ## 코드 및 자산
 
@@ -21,7 +27,7 @@ Pages 설정에서 **Deploy from a branch → main → / (root)** 를 선택한�
 - `web/assets.js` — HTTP 자산 로더
 - `web/vendor/` — Babylon.js, glTF 로더, Havok 런타임
 - `assets/game/world/` — 익선동 월드 메타데이터, 엔티티, 재질 정의
-- `assets/game/*.bin` — 분할 압축 월드, 재질 이미지, 조명, GLB, WASM
+- `assets/game/` — 분할 압축 월드, 재질 이미지, 조명, GLB, WASM
 
 웹 진입점은 모든 파일을 상대 경로로 요청한다. 외부 CDN은 사용하지 않는다. 첫 접속에는 약 100MB의 자산 다운로드가 필요하다.
 
@@ -31,3 +37,4 @@ Pages 설정에서 **Deploy from a branch → main → / (root)** 를 선택한�
 - [개발 방향](docs/development.md)
 - [통합 인수인계](docs/handoff.md)
 - [에셋 관리](assets/README.md)
+

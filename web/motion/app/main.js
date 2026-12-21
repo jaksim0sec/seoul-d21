@@ -11,14 +11,17 @@ const character_1 = require("../character");
 const devices_2 = require("../character/input/devices");
 const devices_3 = require("../character/input/Intent");
 const HavokWorldLink_1 = require("../world-link/HavokWorldLink");
+const systems_1 = require("../city/CitySystems");
 const $ = (id) => document.getElementById(id);
 async function main() {
     const canvas = $('render');
     let engine;
     let graphics = 'WebGL';
     engine=new core_1.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
-    engine.setHardwareScalingLevel(Math.max(1, devicePixelRatio / 1.5));
+    const mobile = matchMedia("(pointer: coarse)").matches;
+    engine.setHardwareScalingLevel(Math.max(1, devicePixelRatio / (mobile ? 0.9 : 1.25)));
     const scene = new core_1.Scene(engine);
+    scene.skipPointerMovePicking=true;
     scene.useRightHandedSystem = true;
     scene.clearColor = new core_1.Color4(.51, .73, .96, 1);
     scene.fogMode = core_1.Scene.FOGMODE_EXP2;
@@ -38,11 +41,15 @@ async function main() {
     $('loading-text').textContent='익선동 거리 불러오는 중';
     const initialCamera=new core_1.FreeCamera("loading",core_1.Vector3.Zero(),scene);scene.activeCamera=initialCamera; const city=await require("@d21/city").loadCity(scene,world);
     const spawn=new core_1.Vector3(.14,.15,-94);
+    const outer = systems_1.createCitySystems(scene,world);
     const player = await character_1.CharacterSystem.create(scene, world, require("@d21/model"), spawn.clone());
-    initialCamera.dispose();city.look.enableShadows(scene.activeCamera);
+    initialCamera.dispose();city.look.enableShadows(scene.activeCamera, mobile, outer.casters());
     scene.activeCamera.maxZ=6000;
     window.city=city;
-    const outer={};
+    outer.bindPlayer(player);
+    player.behavior.usables = [...city.usables,...outer.usables];
+    city.stations.push(...systems_1.CITY_SYSTEM_STATIONS);
+    window.citySystems = outer;
     (0, character_1.bindKeyboardMouse)(canvas, player.input);
     const vpad = (0, devices_2.bindVirtualPad)(canvas, player.input);
     // 조작 설정 패널(Tab): 감도·상하 반전·카메라 자동 회전·키 재설정. 브라우저에 저장(막힌 환경이면 이번 세션만)
@@ -72,6 +79,7 @@ async function main() {
 <div class="row chk"><label><input id="inv" type="checkbox"> 상하 반전</label><label><input id="auto" type="checkbox"> 카메라 자동 회전 (3인칭·운전, PC 기본 끔)</label></div>
 <div class="sub">키 배치 — 버튼을 누르고 새 키 입력 (Esc 취소)</div><div id="binds"></div>
 <div class="foot"><button id="bindReset">기본 키로 되돌리기</button></div>
+<div class="sub">월드 동작 확인</div><div class="foot"><button id="worldDoors">시내 문 전환</button><button id="worldLift">적재 발판</button><button id="worldCrate">창고 상자 충격</button></div>
 <div class="help">마우스: 클릭=시점 잠금, 좌클릭=잡기, 우클릭=놓기, 휠=카메라 거리(끝까지 당기면 1인칭), 휠 클릭=카메라 정렬<br>게임패드: 왼스틱 이동 · 오른스틱 시점 · A 점프 · X 잡기 · B 놓기 · Y 시점 · LB/RB/트리거 달리기 · R3 카메라 정렬<br>터치: 왼쪽 스틱 이동(끝까지 밀면 달리기) · 화면 끌기 시점 · 오른쪽 버튼</div>`;
         document.body.appendChild(panel);
         const st = document.createElement('style');
@@ -139,6 +147,9 @@ async function main() {
             setTimeout(() => { inp.capturing = false; }, 0);
             draw();
         }, true);
+        $('worldDoors').onclick=()=>{const entries=[...city.world.articulated.keys()];const open=entries.some(id=>!city.world.entity(id).state.open);for(const id of entries)city.world.interact({entityId:id,action:open?'open':'close'});};
+        $('worldLift').onclick=()=>{const lift=city.world.kinematics.find(l=>l.record.prop==='platform');if(lift)city.world.interact({entityId:lift.record.id,action:'toggle'});};
+        $('worldCrate').onclick=()=>{const crate=[...city.world.entities.values()].find(l=>l.record.motion==='dynamic');if(crate)city.world.interact({entityId:crate.record.id,action:'impulse',impulse:[16,4,3]});};
         $('bindReset').onclick = () => { inp.resetBinds(); store.set('binds', JSON.stringify(inp.binds)); draw(); };
         const open = (v) => {
             panel.hidden = !v;
@@ -169,12 +180,13 @@ async function main() {
         option.textContent = st.label;
         stations.appendChild(option);
     }
-    const go = () => { const st = ALL_STATIONS.find(x => x.id === stations.value) ?? ALL_STATIONS[0]; player.reset(new core_1.Vector3(...st.foot), st.yaw); };
+    const go = () => { const st = ALL_STATIONS.find(x => x.id === stations.value) ?? ALL_STATIONS[0]; player.reset(new core_1.Vector3(...st.foot), st.yaw); city.look.update(scene.activeCamera, true); };
     stations.onchange = go;
     $('reset').onclick = go;
     $('view').onclick = () => player.input.press('toggleView');
     $('loading').hidden = true;
     player.render(1 / 60);
+    let hudAt=0, qualityAt=performance.now(), fpsAverage=30, slowWindows=0, fastWindows=0;
     scene.onBeforeRenderObservable.add(() => {
         if (player.motor.footPosition.y < -8)
             player.reset(spawn.clone());
@@ -183,15 +195,29 @@ async function main() {
         const alpha = sub > 0 ? Math.max(0, Math.min(1, (scene._physicsTimeAccumulator ?? sub) / sub)) : 1;
         const fdt = Math.min(0.05, engine.getDeltaTime() / 1000 || 1 / 60);
         player.input.poll(fdt);
-        city.look.update(scene.activeCamera);
         player.render(fdt, alpha);
+        outer.render(alpha);
+        city.look.update(scene.activeCamera);
         const v = player.behavior.view;
         const focus = player.behavior.interaction.focus;
         const current = v.interaction;
+        const now=performance.now();
+        if(now-qualityAt>1800){
+            qualityAt=now; fpsAverage=fpsAverage*.6+engine.getFps()*.4;
+            if(fpsAverage<28){slowWindows++;fastWindows=0;}else if(fpsAverage>52){fastWindows++;slowWindows=0;}else{slowWindows=0;fastWindows=0;}
+            if(slowWindows>=2&&city.look.performanceTier<2){city.look.setPerformanceTier(city.look.performanceTier+1);slowWindows=0;}
+            if(fastWindows>=5&&city.look.performanceTier>(mobile?1:0)){city.look.setPerformanceTier(city.look.performanceTier-1);fastWindows=0;}
+            const old=engine.getHardwareScalingLevel(), limit=Math.max(1.9,devicePixelRatio*1.6);
+            if(fpsAverage<25 && old<limit)engine.setHardwareScalingLevel(Math.min(limit,old*1.12));
+            else if(fpsAverage>53 && old>Math.max(1,devicePixelRatio/(mobile?.9:1.25)))engine.setHardwareScalingLevel(Math.max(Math.max(1,devicePixelRatio/(mobile?.9:1.25)),old/1.06));
+        }
+        if(now-hudAt>=180){
+        hudAt=now;
         $('status').textContent = `${graphics} · ${Math.round(engine.getFps())} FPS · ${player.behavior.firstPerson ? '1인칭' : '3인칭'}`;
         $('state').textContent = `${v.traverse?.plan.kind ?? v.mode} · ${player.motor.support} · ${player.motor.velocity.length().toFixed(1)} m/s · (디버그) 체력 ${Math.round((v.stamina ?? 1) * 100)}%${v.winded ? ' 탈진' : ''}`;
         const pos = player.motor.footPosition;
         $('coords').textContent = `X ${pos.x.toFixed(2)}  Y ${pos.y.toFixed(2)}  Z ${pos.z.toFixed(2)} · L ${v.hands.L.weight.toFixed(2)} / R ${v.hands.R.weight.toFixed(2)}`;
+        }
         const vh = v.vehicle;
         $('prompt').textContent = vh ? (vh.msgT > 0 ? vh.msg : vh.phase === 'drive' ? (vh.side === 'R' ? `${vh.veh.spec.label} 조수석 · E 내리기 · Q 운전석으로` : `${vh.veh.spec.label} · ${Math.round(vh.veh.speed * 3.6)} km/h · W/S 가속·브레이크 · A/D 조향 · Space 사이드 · E 내리기 · Q 조수석으로`) : '') : current ? `${current.spec.label ?? current.spec.id} · ${current.phase === 'release' ? '놓는 중' : current.spec.kind === 'hinge' || current.spec.kind === 'slide' ? 'E 길게 + W/S · 조절' : 'E · 놓기'}` : focus ? `E · ${focus.label ?? focus.id}` : v.usable ? `E · ${v.usable}` : '';
         $('prompt').hidden = !$('prompt').textContent;
@@ -522,3 +548,4 @@ module.exports.ready = main();
 
 
 }
+
