@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>새솔아파트 103동</title>
+<meta name="claude:search" content="구축 복도식 아파트 한 동을 3D로 둘러보는 검수 페이지. 복도, 옥상, 측벽, 베란다 등 시점 버튼을 누르고 화면을 끌어 둘러본다. SEOUL D21 게임용 환경 모델.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#1d2422;color:#f2f1ea;font:15px/1.4 system-ui,sans-serif;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;overflow-x:auto;padding:12px;touch-action:pan-x;scrollbar-width:none}
+button{flex:none;font:inherit;color:#f2f1ea;background:#1b2522d9;border:1px solid #ffffff3a;border-radius:9px;min-height:44px;padding:0 15px;cursor:pointer}
+button.on{background:#e9e2cc;color:#22302b}button:focus-visible{outline:3px solid #e8c53a}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#1d2422;padding:24px}#load b{font-size:30px;font-weight:600}
+#move{position:fixed;right:12px;bottom:74px;display:grid;gap:8px}#move button{width:52px;height:52px;padding:0;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+#fps{position:fixed;top:10px;right:14px;font-size:13px;text-shadow:0 1px 4px #000}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="아파트 3D 화면"></canvas><div id="fps"></div>
+<div id="move"><button data-m="1" aria-label="앞으로">▲</button><button data-m="-1" aria-label="뒤로">▼</button></div>
+<nav id="nav"></nav>
+<div id="load"><b>새솔아파트 103동</b><p id="msg">불러오는 중</p></div>
+<script src="../web/vendor/babylon.js"></script>
+<script type="module" src="./apartment.js"></script>
+</body>
+</html>
