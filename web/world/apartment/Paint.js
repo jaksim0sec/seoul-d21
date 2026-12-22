@@ -1,3 +1,4 @@
+import { homeTextures } from './HomeTextures.js';
 // 구축 아파트 도장면: 창턱에서 흘러내린 빗물 자국, 균열 보수 땜질, 벗겨짐, 덧칠 얼룩을 캔버스에 그린다.
 // 회색 128 = 원래 색 그대로. 월드 셰이더의 (배율 텍스처, 노멀 텍스처) 형식으로 올린다.
 export function random(seed) {
@@ -156,6 +157,7 @@ export function paintTextures(look, scene, { numbers, complex }) {
         p.peel(190, .42);
         register(look, scene, 'apt-roof', p, [24, 12], { rough: 120 });
     }
+    homeTextures(look, scene, Board);
     { // 글자: 0~11행 호수판·층수, 12행 전단지, 13~15행 현수막·안내
         const p = new Board(2048, 2048, [16, 16], 91), g = p.g, { R } = p;
         g.fillStyle = '#fff'; g.fillRect(0, 0, p.w, p.h);

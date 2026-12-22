@@ -1,9 +1,9 @@
 """아파트 검수 페이지를 혼자 도는 폴더로 묶는다: python tools/preview_bundle.py 출력폴더"""
 import gzip, json, os, shutil, sys
 out = sys.argv[1]; A = 'assets/game/'
-USED = {'flat', 'brick', 'plaster', 'concrete', 'asphalt', 'block', 'granite', 'wood', 'metal', 'paint', 'interior', 'soil', 'ctxfacade'}
+USED = {'flat', 'brick', 'tile', 'plaster', 'concrete', 'asphalt', 'block', 'granite', 'wood', 'metal', 'paint', 'interior', 'soil', 'ctxfacade'}
 shutil.rmtree(out, ignore_errors=True)
-for f in ['web/vendor/babylon.js', 'web/world/World.js', 'web/world/apartment/Apartment.js', 'web/world/apartment/Paint.js', 'web/world/apartment/Shape.js', 'web/world/apartment/Grounds.js', 'web/motion/vehicles/Vehicle.js', 'preview/apartment.js']:
+for f in ['web/vendor/babylon.js', 'web/world/World.js', 'web/world/apartment/Apartment.js', 'web/world/apartment/Paint.js', 'web/world/apartment/Shape.js', 'web/world/apartment/Grounds.js', 'web/world/apartment/Interior.js', 'web/world/apartment/HomeTextures.js', 'web/motion/vehicles/Vehicle.js', 'preview/apartment.js']:
     os.makedirs(os.path.dirname(f'{out}/{f}'), exist_ok=True); shutil.copy(f, f'{out}/{f}')
 man = json.load(open(A + 'manifest.json'))['assets']
 raw = gzip.decompress(b''.join(open(p, 'rb').read() for p in man['patterns'])); meta = json.load(open(A + 'world/patterns.json')); size = meta['size']; at = 0; keep = []; data = b''

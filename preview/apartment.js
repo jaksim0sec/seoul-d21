@@ -19,7 +19,7 @@ async function start() {
     await say('아파트를 세우는 중');
     const mat = apartmentMaterials(look, materials, [103, 102]);
     buildApartment({ number: 103 }).build(scene, mat, 'apt103');
-    const back = buildApartment({ number: 102, seed: 2207 }); for (const [k, p] of back.parts) if (p.detail) back.parts.delete(k);   // 뒤쪽 동은 배경용
+    const back = buildApartment({ number: 102, seed: 2207, inside: false }); for (const [k, p] of back.parts) if (p.detail) back.parts.delete(k);   // 뒤쪽 동은 배경용
     back.build(scene, mat, 'apt102', [-7, 0, -47]);
     buildGrounds().build(scene, mat, 'yard');
     look.createSky();
@@ -27,12 +27,18 @@ async function start() {
     look.enableShadows(cam, mobile, cars);
     look.onUpdate = null;
     // 이 페이지는 한 동 규모라 세부를 더 멀리까지 보여준다
+    const homeY = ROOF_Y - 5 * 2.6, unit = u => u * 6.2 + (u > 5 ? 5.6 : 0), at = (u, x, h, z) => [unit(u) + (u % 2 ? 6.2 - x : x), homeY + h, z];
     const views = [
         ['단지 앞', [-9, 1.65, 21], [26, 11, 0]], ['복도 쪽', [70, 1.65, NZ - 9], [36, 12, NZ]], ['복도 안', [73.5, ROOF_Y - 13 + 1.6, NZ + .42], [64, ROOF_Y - 13 + 1.05, NZ + 1.25]],
         ['현관', [CX + 9.5, 1.6, NZ - 11.5], [CX - .5, 2.2, TOWER_Z]], ['옥상', [3, ROOF_Y + 1.7, -8.6], [30, ROOF_Y - .4, -4.6]], ['옥상 텃밭', [12.4, ROOF_Y + 1.6, -6.6], [21, ROOF_Y + .5, -1.4]],
-        ['베란다', [20, 9, 15], [25, 11.5, 0]], ['측벽', [-20, 1.7, 10], [0, 17, -6]], ['분리수거장', [1.5, 1.65, NZ - 12.5], [-1, 1, NZ - 7]], ['위에서', [-24, 47, 42], [38, 14, -6]]];
+        ['베란다', [20, 9, 15], [25, 11.5, 0]], ['측벽', [-20, 1.7, 10], [0, 17, -6]], ['분리수거장', [1.5, 1.65, NZ - 12.5], [-1, 1, NZ - 7]], ['할머니 거실', at(9, 3.55, 1.45, -5.6), at(9, 5.6, .8, -2.9)], ['할머니 안방', at(9, 2.9, 1.4, -2.0), at(9, .9, .75, -4.0)], ['할머니 부엌', at(9, 1.0, 1.5, -5.3), at(9, 5.2, .9, -7.4)],
+        ['가족 거실', at(10, 3.6, 1.5, -5.7), at(10, 5.0, .3, -3.1)], ['가족 식탁', at(10, 1.0, 1.5, -5.2), at(10, 4.0, .75, -7.1)], ['아이방', at(10, 2.7, 1.55, -10.2), at(10, .5, .55, -8.3)],
+        ['자취방', at(2, 1.95, 1.5, -7.75), at(2, .8, .7, -10)], ['빈집', at(4, 2.2, 1.5, -7.2), at(4, 4.6, .6, -3)], ['욕실', at(9, 4.95, 1.55, -8.5), at(9, 5.6, .6, -10)],
+        ['1층 우편함', [CX + .5, 1.95, TOWER_Z + .5], [CX + 2.7, 1.55, TOWER_Z + 1.9]], ['계단', [CX - 2.1, homeY + 1.5, NZ + .5], [CX - 1.6, homeY + 1.35, TOWER_Z]], ['엘리베이터', [CX - .2, homeY + 1.5, NZ + .3], [CX + .3, homeY + 1.0, NZ + 3]], ['위에서', [-24, 47, 42], [38, 14, -6]]];
+    views.push(...views.splice(0, 9));   // 실내를 앞에
+    const base = look.settings.uExposure; let eye = 1;
     let yaw = 0, pitch = 0, go = 0;
-    const show = i => { const [, p, t] = views[i]; cam.position.set(...p); const d = new b.Vector3(...t).subtract(cam.position).normalize(); yaw = Math.atan2(d.x, d.z); pitch = Math.asin(d.y); look.update(cam, true);[...$('nav').children].forEach((e, k) => e.classList.toggle('on', k === i)); };
+    const show = i => { const [, p, t] = views[i]; cam.position.set(...p); const d = new b.Vector3(...t).subtract(cam.position).normalize(); yaw = Math.atan2(d.x, d.z); pitch = Math.asin(d.y); look.update(cam, true);[...$('nav').children].forEach((e, k) => e.classList.toggle('on', k === i)); $('nav').children[i]?.scrollIntoView({ inline: 'center', block: 'nearest' }); eye = 0; };
     views.forEach(([n], i) => { const e = document.createElement('button'); e.textContent = n; e.onclick = () => show(i); $('nav').append(e); });
     let last = null; canvas.addEventListener('pointerdown', e => { last = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
     canvas.addEventListener('pointermove', e => { if (!last) return; yaw += (e.clientX - last[0]) * .0042; pitch = Math.max(-1.45, Math.min(1.45, pitch + (e.clientY - last[1]) * .0042)); last = [e.clientX, e.clientY]; });
@@ -44,6 +50,9 @@ async function start() {
         const dt = Math.min(.05, engine.getDeltaTime() / 1000), f = go + (keys.has('KeyW') || keys.has('ArrowUp')) - (keys.has('KeyS') || keys.has('ArrowDown')), r = keys.has('KeyD') - keys.has('KeyA'), v = (keys.has('ShiftLeft') ? 9 : 3) * dt;
         const d = new b.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)), h = new b.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
         cam.position.addInPlace(h.scale(f * v)).addInPlace(new b.Vector3(-Math.cos(yaw), 0, Math.sin(yaw)).scale(r * v)); cam.setTarget(cam.position.add(d)); look.update(cam);
+        // 눈 적응: 실내·계단실에서는 서서히 밝게 본다
+        const q = cam.position, indoor = q.x > 0 && q.x < L && q.y > .4 && q.y < ROOF_Y && ((q.z > NZ + 1.5 && q.z < -.1) || (Math.abs(q.x - CX) < 2.8 && q.z > TOWER_Z && q.z < NZ + 1.5)), want = indoor ? 1.75 : 1;
+        const next = eye ? eye + (want - eye) * (1 - Math.exp(-dt * 2.5)) : want; if (Math.abs(next - eye) > .002) { eye = next; for (const m of look.materials) m.setFloat('uExposure', base * eye); look.sky.setFloat('uExposure', base * (1 + (eye - 1) * .5)); }
         if (performance.now() - shown > 500) { shown = performance.now(); $('fps').textContent = Math.round(engine.getFps()) + ' FPS'; }
     });
     show(0); Object.assign(window, { view: { scene, engine, cam, look, show, views } });

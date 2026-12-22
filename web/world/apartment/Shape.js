@@ -11,13 +11,13 @@ export class Shape {
     quad(m, a, b, c, d, uv, o = {}) {
         const face = cross(sub(b, a), sub(d, a));
         if (o.n && face[0] * o.n[0] + face[1] * o.n[1] + face[2] * o.n[2] < 0) { [b, d] = [d, b]; uv = [uv[0], uv[3], uv[2], uv[1]]; }
-        const p = this.bucket(m), n = o.n ?? norm(face), age = o.age ?? this.age, occ = o.occ ?? this.occ;
+        const p = this.bucket(m), n = o.n ?? norm(face), age = o.age ?? this.age, occ = o.occ ?? (this.shade ? [a, b, c, d].map(q => this.shade(q)) : this.occ);
         [a, b, c, d].forEach((q, k) => p.v.push(q[0], q[1], q[2], n[0], n[1], n[2], uv[k][0], uv[k][1], age, Array.isArray(occ) ? occ[k] : occ));
         p.i.push(p.n, p.n + 1, p.n + 2, p.n, p.n + 2, p.n + 3); p.n += 4;
     }
     /** 축 정렬 상자. o.top: v를 윗변에서 잰다(물때가 위에서 흐름), o.skip: 빼는 면 '-y' 등, o.uv0: 가로 시작 */
     box(m, x0, y0, z0, x1, y1, z1, o = {}) {
-        const s = o.skip ?? '', u0 = o.uv0 ?? 0, V = y => o.top ? y1 - y : y, q = (f, ...r) => { if (!s.includes(f)) this.quad(m, ...r, o); };
+        const s = o.skip ?? '', u0 = o.uv0 ?? 0, V = y => o.vTop !== undefined ? o.vTop - y : o.top ? y1 - y : y, q = (f, ...r) => { if (!s.includes(f)) this.quad(m, ...r, o); };
         const side = (a, b, l0, l1) => [[l0 + u0, V(y0)], [l1 + u0, V(y0)], [l1 + u0, V(y1)], [l0 + u0, V(y1)]];
         q('+z', [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], side(0, 0, x0, x1));
         q('-z', [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], side(0, 0, x1, x0));
@@ -41,11 +41,19 @@ export class Shape {
             if (c > y0 + 1e-6) this.quad(r, [a, c, n0], [b, c, n0], [b, c, n1], [a, c, n1], [[a, 0], [b, 0], [b, .1], [a, .1]], { n: [0, 1, 0] });
         }
     }
+    /** 솜이 든 것(이불·베개·방석): 가장자리가 둥글고 윗면에 잔주름이 진다 */
+    soft(m, x0, y0, z0, x1, y1, z1, seed = 0) {
+        const nx = Math.max(6, Math.min(16, (x1 - x0) / .12 | 0)), nz = Math.max(6, Math.min(16, (z1 - z0) / .12 | 0)), h = y1 - y0, r = Math.min(.12, (x1 - x0) / 3, (z1 - z0) / 3);
+        const at = (i, j) => { const u = i / nx, v = j / nz, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * v, e = Math.min(x - x0, x1 - x, z - z0, z1 - z), k = Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, e / r)) ** 2)); return [x, y0 + h * k * (.86 + .1 * Math.sin(x * 17 + z * 6 + seed) * Math.sin(z * 13 + seed * 2) + .06 * Math.sin(x * 31 - z * 23)), z]; };
+        const p = this.bucket(m), W = nx + 1;
+        for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const q = at(i, j), n = norm(cross(sub(at(i, Math.min(nz, j + 1)), at(i, Math.max(0, j - 1))), sub(at(Math.min(nx, i + 1), j), at(Math.max(0, i - 1), j)))); p.v.push(...q, ...n, q[0], q[2], this.age, this.shade ? this.shade(q) : this.occ); }
+        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const o = p.n + j * W + i; p.i.push(o, o + W, o + W + 1, o, o + W + 1, o + 1); } p.n += W * (nz + 1);
+    }
     tube(m, a, b, r, seg = 6, r2 = r) {
         const d = norm(sub(b, a)), s = norm(cross(d, Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), t = cross(d, s), L = Math.hypot(...sub(b, a));
         const at = (p, k, q) => { const w = k / seg * 6.28319, c = Math.cos(w), e = Math.sin(w); return [[p[0] + (s[0] * c + t[0] * e) * q, p[1] + (s[1] * c + t[1] * e) * q, p[2] + (s[2] * c + t[2] * e) * q], [s[0] * c + t[0] * e, s[1] * c + t[1] * e, s[2] * c + t[2] * e]]; };
         const p = this.bucket(m);
-        for (let k = 0; k <= seg; k++) for (const [e, q, v] of [[a, r, 0], [b, r2, L]]) { const [x, n] = at(e, k, q); p.v.push(...x, ...n, k / seg * r * 6.28, v, this.age, this.occ); }
+        for (let k = 0; k <= seg; k++) for (const [e, q, v] of [[a, r, 0], [b, r2, L]]) { const [x, n] = at(e, k, q); p.v.push(...x, ...n, k / seg * r * 6.28, v, this.age, this.shade ? this.shade(x) : this.occ); }
         for (let k = 0; k < seg; k++) { const o = p.n + k * 2; p.i.push(o, o + 3, o + 1, o, o + 2, o + 3); }
         p.n += (seg + 1) * 2;
     }
@@ -53,7 +61,7 @@ export class Shape {
         const p = this.bucket(m);
         prof.forEach(([r, h], j) => {
             const a = prof[Math.max(0, j - 1)], b = prof[Math.min(prof.length - 1, j + 1)], dr = b[0] - a[0], dh = b[1] - a[1], l = Math.hypot(dr, dh) || 1;
-            for (let k = 0; k <= seg; k++) { const w = k / seg * 6.28319, c = Math.cos(w), s = Math.sin(w); p.v.push(x + c * r, y + h, z + s * r, c * dh / l, -dr / l, s * dh / l, k / seg, h, this.age, this.occ); }
+            for (let k = 0; k <= seg; k++) { const w = k / seg * 6.28319, c = Math.cos(w), s = Math.sin(w); p.v.push(x + c * r, y + h, z + s * r, c * dh / l, -dr / l, s * dh / l, k / seg, h, this.age, this.shade ? this.shade([x + c * r, y + h, z + s * r]) : this.occ); }
         });
         for (let j = 0; j + 1 < prof.length; j++) for (let k = 0; k < seg; k++) { const o = p.n + j * (seg + 1) + k, q = o + seg + 1; p.i.push(o, q, q + 1, o, q + 1, o + 1); }
         p.n += prof.length * (seg + 1);

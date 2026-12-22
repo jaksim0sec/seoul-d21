@@ -1,5 +1,6 @@
 // 구축 복도식 아파트 한 동. x = 길이 방향, +z = 남쪽(베란다), -z = 북쪽(바깥 복도). 단위 m.
 import { Shape, norm } from './Shape.js';
+import { homeMaterials, buildHome, buildCore, HOMES } from './Interior.js';
 import { random } from './Paint.js';
 
 export const DIM = { units: 12, floors: 12, unit: 6.2, core: 5.6, floor: 2.6, base: .9, depth: 10.6, corridor: 1.5, tower: 3.4, parapet: 1.3 };
@@ -24,14 +25,14 @@ export function apartmentMaterials(look, base, numbers) {
         T('leaf_dark', 'flat', [.035, .075, .025], .75), T('leaf_mid', 'flat', [.065, .135, .035], .75), T('leaf_light', 'flat', [.13, .20, .05], .75), T('leaf_dry', 'flat', [.17, .12, .06], .9),
         T('bark', 'wood', [.10, .08, .065], .95, { tile: [.6, 1.2] }), T('dark', 'flat', [.018, .018, .02], .8), T('bulb', 'flat', [.8, .72, .55], .6, { emissive: 2.2 }), T('fence', 'flat', [.09, .20, .14], .5), T('sack', 'plaster', [.55, .55, .52], .95), T('bin', 'flat', [.42, .30, .06], .6),
     ];
-    const defs = new Map([...base, ...list].map(m => [m.id, m])), made = new Map();
+    const defs = new Map([...base, ...list, ...homeMaterials(T)].map(m => [m.id, m])), made = new Map();
     return id => {
         if (!made.has(id)) { if (!defs.has(id)) throw Error('재질 없음: ' + id); made.set(id, look.material(defs.get(id))); }
         return made.get(id);
     };
 }
 
-export function buildApartment({ number = 103, seed = 1994 } = {}) {
+export function buildApartment({ number = 103, seed = 1994, inside = true } = {}) {
     const s = new Shape(), R = random(seed), pick = a => a[R() * a.length | 0], yes = p => R() < p, mix = (a, b) => a + R() * (b - a);
     const zone = x => { s.zone = 'z' + Math.min(3, Math.floor(x / (L / 4))); };
     const detail = (on = true) => { s.detail = on; };
@@ -59,25 +60,29 @@ export function buildApartment({ number = 103, seed = 1994 } = {}) {
         for (let u = 0; u < DIM.units; u++) {
             const x = unitX(u), flip = u % 2, X = (a, b) => flip ? [x + DIM.unit - b, x + DIM.unit - a] : [x + a, x + b];
             zone(x + 3); detail(false);
+            const home = inside && f === 7 ? HOMES[u] : null;   // 들어가 볼 수 있는 집
             const [d0, d1] = X(3.7, 4.66), [w0, w1] = X(.8, 2.3), holes = [[d0, d1, y, y + 2.05], [w0, w1, y + 1.15, y + 2.1]];
             s.wall('apt_inner', x, x + DIM.unit, y + 1.2, y + 2.45, wz, -1, holes, .11, { vTop: y + 2.45, uv0: u * 3.1 + f * 5, shade: shadeWall(y), reveal: 'apt_inner' });
             s.wall('apt_dado', x, x + DIM.unit, y, y + 1.2, wz, -1, holes.map(h => [h[0], h[1], h[2], Math.min(h[3], y + 1.2)]), .11, { vTop: y + 1.2, uv0: u * 4.7 + f * 3, shade: shadeWall(y), reveal: 'apt_dado' });
             // 현관문
             s.occ = .55;
             const dm = pick(['door_teal', 'door_teal', 'door_teal', 'door_brown', 'door_grey', 'door_navy']), dz = wz + .08;
-            s.box(dm, d0, y, dz, d1, y + 2.05, dz + .04, { skip: '+z' });
+            if (home) { // 열린 문: 복도 쪽으로 젖혀 있다
+                const h = flip ? d0 : d1; s.box(dm, h - .02, y + .01, wz - .97, h + .02, y + 2.04, wz - .02); s.box('sash_dark', h + (flip ? .02 : -.05), y + .95, wz - .9, h + (flip ? .05 : -.02), y + 1.25, wz - .82);
+                label([u, f], (flip ? d1 + .08 : d0 - .42), y + 1.55, (flip ? d1 + .42 : d0 - .08), y + 1.71, wz - .012, -1);
+            } else s.box(dm, d0, y, dz, d1, y + 2.05, dz + .04, { skip: '+z' });
             detail();
             const hinge = flip ? d0 : d1, lock = flip ? d1 - .1 : d0 + .1;
-            for (const q of [[.12, .95], [1.05, 1.9]]) s.box(dm, d0 + .16, y + q[0], dz - .012, d1 - .16, y + q[1], dz, { skip: '+z' });
+            if (!home) { for (const q of [[.12, .95], [1.05, 1.9]]) s.box(dm, d0 + .16, y + q[0], dz - .012, d1 - .16, y + q[1], dz, { skip: '+z' });
             s.box('sash_dark', lock - .035, y + .98, dz - .035, lock + .035, y + 1.24, dz); s.box('steel', lock - .03, y + .9, dz - .07, lock + (flip ? -.13 : .13), y + .93, dz - .04);
             s.box('dark', (d0 + d1) / 2 - .015, y + 1.5, dz - .02, (d0 + d1) / 2 + .015, y + 1.53, dz);
             s.box('sash_silver', d0 + .3, y + .42, dz - .018, d1 - .3, y + .5, dz);                                   // 우유 투입구
             label([u, f], d0 + .33, y + 1.63, d1 - .33, y + 1.79, dz - .016, -1);
-            for (let k = 0; k < 4; k++) if (yes(.38)) { const ax = mix(d0 + .05, d1 - .24), ay = y + mix(.6, 1.45); label([2 * (R() * 8 | 0), 12, 2, 1], ax, ay, ax + .2, ay + .1, dz - .016 - k * .001, -1); }
+            for (let k = 0; k < 4; k++) if (yes(.38)) { const ax = mix(d0 + .05, d1 - .24), ay = y + mix(.6, 1.45); label([2 * (R() * 8 | 0), 12, 2, 1], ax, ay, ax + .2, ay + .1, dz - .016 - k * .001, -1); } }
             // 초인종·계량기함
             const [m0, m1] = X(3.05, 3.5); s.box('meter_box', m0, y + .55, wz - .1, m1, y + 1.12, wz); s.box('sash_white', (flip ? d0 - .16 : d1 + .08), y + 1.3, wz - .025, (flip ? d0 - .08 : d1 + .16), y + 1.42, wz);
             // 부엌·작은방 창 + 방범창
-            const gz = wz + .07; glass(w0 + .04, (w0 + w1) / 2, y + 1.19, y + 2.06, gz, -1, R()); glass((w0 + w1) / 2, w1 - .04, y + 1.19, y + 2.06, gz, -1, R());
+            const gz = wz + .07; if (home) s.box('home_glass', w0 + .04, y + 1.19, gz, w1 - .04, y + 2.06, gz + .004, { skip: '-x+x-y+y+z' }); else glass(w0 + .04, (w0 + w1) / 2, y + 1.19, y + 2.06, gz, -1, R()); glass((w0 + w1) / 2, w1 - .04, y + 1.19, y + 2.06, gz, -1, R());
             const sash = pick(['sash_yellowed', 'sash_white', 'sash_silver', 'sash_brown']);
             for (const [a, b, c, d] of [[w0, w1, 1.15, 1.19], [w0, w1, 2.06, 2.1], [w0, w0 + .04, 1.15, 2.1], [w1 - .04, w1, 1.15, 2.1], [(w0 + w1) / 2 - .025, (w0 + w1) / 2 + .025, 1.15, 2.1]]) s.box(sash, a, y + c, gz - .04, b, y + d, gz + .02);
             const bar = yes(.6) ? 'steel' : 'rust'; for (let b = w0 + .06; b < w1; b += .115) s.box(bar, b, y + 1.12, wz - .035, b + .014, y + 2.13, wz - .021);
@@ -110,7 +115,7 @@ export function buildApartment({ number = 103, seed = 1994 } = {}) {
     th.push([c0 + 3, c1 - .5, .15, 2.75]);
     s.wall('apt_wall', c0, c1, 0, towerTop, tz, -1, th, .16, { vTop: towerTop });
     for (let f = 0; f < DIM.floors; f++) {
-        const [a, b, c, d] = th[f]; detail(false); glass(a, (a + b) / 2, c, d, tz + .12, -1, .3 + f * .01); glass((a + b) / 2, b, c, d, tz + .12, -1, .31 + f * .01); detail();
+        const [a, b, c, d] = th[f]; detail(false); if (inside) s.box('home_glass', a, c, tz + .12, b, d, tz + .124, { skip: '-x+x-y+y+z' }); else { glass(a, (a + b) / 2, c, d, tz + .12, -1, .3 + f * .01); glass((a + b) / 2, b, c, d, tz + .12, -1, .31 + f * .01); } detail();
         for (const [p, q, r, t] of [[a, b, c, c + .04], [a, b, d - .04, d], [(a + b) / 2 - .02, (a + b) / 2 + .02, c, d]]) s.box('sash_silver', p, r, tz + .07, q, t, tz + .13);
     }
     detail(false);
@@ -121,17 +126,19 @@ export function buildApartment({ number = 103, seed = 1994 } = {}) {
     // 탑 안 복도: 엘리베이터 문과 큰 층수 글자
     for (let f = 0; f < DIM.floors; f++) {
         const y = DIM.base + f * DIM.floor; s.occ = .68;
-        s.quad('apt_floor', [c0, y, tz + .16], [c1, y, tz + .16], [c1, y, wz], [c0, y, wz], [[0, 0], [5.6, 0], [5.6, 4.7], [0, 4.7]], { n: [0, 1, 0] });
-        s.quad('apt_ceil', [c0, y - .15, tz + .16], [c1, y - .15, tz + .16], [c1, y - .15, wz], [c0, y - .15, wz], [[0, 0], [5.6, 0], [5.6, 4.7], [0, 4.7]], { n: [0, -1, 0], occ: .78 });
-        s.quad('apt_inner', [c1, y, wz], [c0, y, wz], [c0, y + 2.45, wz], [c1, y + 2.45, wz], [[5.6, 2.45], [0, 2.45], [0, 0], [5.6, 0]]);
-        for (const e of [c0 + .8, c0 + 2.6]) { s.box('sash_dark', e - .1, y, wz - .05, e + 1.0, y + 2.15, wz - .02); s.box('steel', e, y, wz - .07, e + .44, y + 2.05, wz - .05); s.box('steel', e + .46, y, wz - .07, e + .9, y + 2.05, wz - .05); }
+        const z0 = inside ? NZ : tz + .16;
+        s.quad('apt_floor', [c0, y, z0], [c1, y, z0], [c1, y, wz], [c0, y, wz], [[0, z0], [5.6, z0], [5.6, wz], [0, wz]], { n: [0, 1, 0] });
+        s.quad('apt_ceil', [c0, y - .15, z0], [c1, y - .15, z0], [c1, y - .15, wz], [c0, y - .15, wz], [[0, z0], [5.6, z0], [5.6, wz], [0, wz]], { n: [0, -1, 0], occ: .78 });
+        const lift = inside ? { 0: c0 + .8, 7: c0 + 2.6 }[f] : undefined;   // 문이 열린 엘리베이터
+        s.wall('apt_inner', c0, c1, y, y + 2.45, wz, -1, lift === undefined ? [] : [[lift, lift + .9, y, y + 2.05]], .12);
+        for (const e of [c0 + .8, c0 + 2.6]) if (e !== lift) { s.box('sash_dark', e - .1, y, wz - .05, e + 1.0, y + 2.15, wz - .02); s.box('steel', e, y, wz - .07, e + .44, y + 2.05, wz - .05); s.box('steel', e + .46, y, wz - .07, e + .9, y + 2.05, wz - .05); }
         label([12, f, 2, 1], c0 + 4.1, y + 1.25, c0 + 5.3, y + 1.85, wz - .012, -1); s.occ = 0;
     }
     // 현관 캐노피
     const ex0 = c0 + 2.7, ex1 = c1 + .2; s.box('apt_green', ex0, 2.85, tz - 2.2, ex1, 3.2, tz, { top: true }); label([4, 14, 4, 1], ex0 + .35, 2.9, ex1 - .35, 3.17, tz - 2.21, -1);
     for (const x of [ex0 + .12, ex1 - .12]) s.tube('apt_cream', [x, 0, tz - 2.0], [x, 2.85, tz - 2.0], .11, 10);
     for (let k = 0; k < 3; k++) s.box('step_concrete', c0 + 2.9, 0, tz - 1.2 + k * .3, c1 - .3, .15 * (k + 1), tz + .2);
-    s.occ = .85; s.box('dark', c0 + 3, .45, tz + 1.6, c1 - .5, 2.75, tz + 1.62); s.occ = .4; label([8, 14, 2, 2], c0 + 1.6, 1.2, c0 + 2.3, 1.95, tz - .012, -1); s.occ = 0;
+    if (!inside) { s.occ = .85; s.box('dark', c0 + 3, .45, tz + 1.6, c1 - .5, 2.75, tz + 1.62); } s.occ = .4; label([8, 14, 2, 2], c0 + 1.6, 1.2, c0 + 2.3, 1.95, tz - .012, -1); s.occ = 0;
     detail(); s.box('bulb', CX + .9, 2.8, tz - 1.2, CX + 1.2, 2.85, tz - .9); detail(false);
 
     // ───── 남쪽: 베란다 ─────
@@ -139,7 +146,7 @@ export function buildApartment({ number = 103, seed = 1994 } = {}) {
         const x = unitX(u), y = DIM.base + f * DIM.floor, x1 = x + DIM.unit, paint = f < 2 || f === DIM.floors - 1 ? 'apt_green' : 'apt_cream'; zone(x + 3); detail(false);
         s.quad(paint, [x, y - .3, 0], [x1, y - .3, 0], [x1, y + 1, 0], [x, y + 1, 0], [[x + f * 3.7, 1.3], [x1 + f * 3.7, 1.3], [x1 + f * 3.7, 0], [x + f * 3.7, 0]]);
         s.box('concrete_raw', x + .1, y + 1, -.2, x1 - .1, y + 1.04, .04, { skip: '-x+x-y' });
-        const w0 = x + .1, w1 = x1 - .1, s0 = y + 1.04, s1 = y + 2.3, open = yes(.09);
+        const w0 = x + .1, w1 = x1 - .1, s0 = y + 1.04, s1 = y + 2.3, home = inside && f === 7 ? HOMES[u] : null, open = !home && yes(.09);
         if (open) { // 새시를 안 단 집: 안쪽 벽과 난간, 빨래
             const bz = -1.35; s.occ = .55; s.wall('apt_inner', w0, w1, y, s1, bz, 1, [[w0 + 1.4, w1 - 1.4, y, y + 2.1]], .1, { vTop: s1, shade: () => .5 }); glass(w0 + 1.44, (w0 + w1) / 2, y, y + 2.06, bz - .06, 1, R()); glass((w0 + w1) / 2, w1 - 1.44, y, y + 2.06, bz - .06, 1, R());
             s.quad('apt_floor', [w0, y, 0], [w1, y, 0], [w1, y, bz], [w0, y, bz], [[0, 0], [6, 0], [6, 1.3], [0, 1.3]], { n: [0, 1, 0] }); s.quad('apt_ceil', [w0, s1, 0], [w1, s1, 0], [w1, s1, bz], [w0, s1, bz], [[0, 0], [6, 0], [6, 1.3], [0, 1.3]], { n: [0, -1, 0], occ: .6 });
@@ -147,7 +154,7 @@ export function buildApartment({ number = 103, seed = 1994 } = {}) {
             detail(); s.occ = .3; for (const h of [.18, .36]) s.tube('steel', [w0, y + 1 + h, -.05], [w1, y + 1 + h, -.05], .018, 6); hang(s, w0 + .3, w1 - .3, y + 2.12, -.55, R, pick); s.occ = 0;
         } else {
             const fr = pick(['sash_white', 'sash_white', 'sash_yellowed', 'sash_yellowed', 'sash_brown', 'sash_brown', 'sash_silver', 'sash_silver', 'sash_dark']), n = 4, zz = -.12, W = (w1 - w0) / n, room = R();
-            for (let k = 0; k < n; k++) glass(w0 + W * k + .03, w0 + W * (k + 1) - .03, s0 + .05, s1 - .05, zz + (k % 2) * .035, 1, Math.min(.99, room * .9 + (k >> 1) * .05));
+            if (home) s.box('home_glass', w0, s0 + .05, zz, w1, s1 - .05, zz + .004, { skip: '-x+x-y+y-z' }); else for (let k = 0; k < n; k++) glass(w0 + W * k + .03, w0 + W * (k + 1) - .03, s0 + .05, s1 - .05, zz + (k % 2) * .035, 1, Math.min(.99, room * .9 + (k >> 1) * .05));
             for (const [a, b, c, d] of [[w0, w1, s0, s0 + .06], [w0, w1, s1 - .06, s1]]) s.box(fr, a, c, zz - .05, b, d, zz + .09, { skip: '-z' });
             for (let k = 0; k <= n; k++) { const e = w0 + W * k; s.box(fr, Math.max(w0, e - .035), s0, zz - .02, Math.min(w1, e + .035), s1, zz + .08, { skip: '-z-y+y' }); }
             detail();
@@ -183,6 +190,11 @@ export function buildApartment({ number = 103, seed = 1994 } = {}) {
         s.quad(id, [x, 0, a], [x, 0, b], [x, TOP, b], [x, TOP, a], [[0, 1], [12.1, 1], [12.1, 0], [0, 0]].map(([p, q]) => [p, q * TOP]), { n: [n, 0, 0] });
         s.tube('pvc_grey', [x + n * .1, .1, -1.2], [x + n * .1, TOP - .6, -1.2], .055, 8); if (n > 0) s.tube('wire', [x + .05, .5, -9.6], [x + .05, TOP, -9.6], .018, 5);
         for (let f = 0; f < DIM.floors; f++) { const y = DIM.base + f * DIM.floor; s.occ = .6; s.quad('apt_inner', [x - n * .12, y + 1.15, NZ + .12], [x - n * .12, y + 1.15, wz], [x - n * .12, y + 2.45, wz], [x - n * .12, y + 2.45, NZ + .12], [[0, 1.3], [1.4, 1.3], [1.4, 0], [0, 0]], { n: [-n, 0, 0] }); s.quad('apt_dado', [x - n * .12, y, NZ + .12], [x - n * .12, y, wz], [x - n * .12, y + 1.15, wz], [x - n * .12, y + 1.15, NZ + .12], [[0, 1.2], [1.4, 1.2], [1.4, 0], [0, 0]], { n: [-n, 0, 0] }); s.box('apt_cream', Math.min(x, x - n * .13), y + 1.2, NZ, Math.max(x, x - n * .13), y + 2.46, NZ + .16, { top: true }); s.occ = 0; }
+    }
+    if (inside) {
+        for (const u in HOMES) { zone(unitX(+u) + 3); detail(false); buildHome(s, HOMES[u], { x: unitX(+u), y: DIM.base + 7 * DIM.floor, flip: u % 2 === 1 }); }
+        zone(CX); buildCore(s, { c0, c1, tz, nz: NZ, wz, dim: DIM });
+        s.occ = 0; s.age = .75;
     }
     rooftop(s, { R, pick, yes, mix, zone, detail, plant, c0, c1, towerTop, tz });
     return s;
