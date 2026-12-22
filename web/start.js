@@ -1,4 +1,5 @@
 import citySystems from "./motion/city/CitySystems.js";
+import parkedCars from "./motion/city/ParkedCars.js";
 import module0 from "./motion/app/main.js";
 import module1 from "./motion/character/CharacterSystem.js";
 import module2 from "./motion/character/behavior/BehaviorController.js";
@@ -24,6 +25,7 @@ import {loadCity} from "./world/City.js";
 import {loadBinary} from "./assets.js";
 const modules = {
   "city/CitySystems": citySystems,
+  "city/ParkedCars": parkedCars,
   "app/main": module0,
   "character/CharacterSystem": module1,
   "character/behavior/BehaviorController": module2,

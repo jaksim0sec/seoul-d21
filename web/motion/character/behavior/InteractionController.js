@@ -45,21 +45,32 @@ class InteractionController {
     }
     step(dt, i, motor, view) {
         const yaw = view.lookYaw, pitch = view.lookPitch;
-        const f = new core_1.Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
         const eye = motor.footPosition.add(UP.scale(1.65));
+        // 화면을 직접 누른 경우 시선 대신 누른 지점을 겨냥한다
+        const f = i.tapPoint ? i.tapPoint.subtract(eye).normalize() : new core_1.Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
         const hit = this.world.query.raycast(eye, eye.add(f.scale(config_1.CharacterConfig.interact.focusDistance)));
         this.focus = hit?.body ? this.world.interactions.byBody(hit.body) ?? null : null;
         if (!this.focus) {
-            // 가까운 손잡이만 보조 선택. 다른 벽 뒤의 객체는 제외.
-            const candidates = this.world.interactions.near(eye.add(f.scale(0.85)), 0.85);
-            this.focus = candidates.find(s => {
-                const p = s.node.getAbsolutePosition(), d = p.subtract(eye);
-                if (core_1.Vector3.Dot(d.normalize(), f) < 0.7)
-                    return false;
-                const r = this.world.query.raycast(eye, p);
-                return !r || r.body === s.body;
-            }) ?? null;
+            // 조준 보조: 시선과 가장 가까운 '손잡이'를 고른다(물체 원점은 문이면 바닥 경첩이라 쓸 수 없음). 벽 뒤의 객체는 제외.
+            let best = i.tapPoint ? 0.9 : i.touch ? 0.72 : 0.84;
+            for (const s of this.world.interactions.near(eye.add(f.scale(1.0)), 1.3)) {
+                const m = s.node.computeWorldMatrix(true);
+                for (const g of s.grips) {
+                    const p = core_1.Vector3.TransformCoordinates(new core_1.Vector3(...g.position), m), d = p.subtract(eye), dist = d.length();
+                    const dot = core_1.Vector3.Dot(d.scale(1 / dist), f);
+                    if (dot < best)
+                        continue;
+                    const r = this.world.query.raycast(eye, p);
+                    if (r && r.body !== s.body && r.distance < dist - 0.12)
+                        continue;
+                    best = dot;
+                    this.focus = s;
+                }
+            }
         }
+        // 눌러도 안 잡히는 것은 안내하지 않는다: 표시 조건 = 실행 조건
+        if (this.focus && !this.inReach(this.focus, motor))
+            this.focus = null;
         if (!this.current && i.interactDown && this.focus && motor.support === 'grounded' && this.inReach(this.focus, motor)) {
             const spec = this.focus;
             if (spec.kind !== 'carry' || this.world.query.bodyMass(spec.body) <= config_1.CharacterConfig.interact.carryMaxMass) {

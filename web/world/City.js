@@ -1,10 +1,11 @@
 import {OriginalLook,GameWorld} from "./World.js";
+import {Visibility} from "./Visibility.js";
 import {loadWorldAssets} from "../assets.js";
 export async function loadCity(scene,link){
  const b=window.BABYLON,physics=link.plugin;
- const {data, bin, patterns, patternBin, lightField} = await loadWorldAssets();
+ const {data, bin, patterns, patternBin, lightField, street, visibility} = await loadWorldAssets();
     const look = new OriginalLook(scene, data.lighting, patterns, patternBin, lightField);
-    const world = new GameWorld(scene, physics, look);
+    const world = new GameWorld(scene, physics, look, street);
     world.load(data, bin);
     look.createSky();
 
@@ -43,6 +44,6 @@ export async function loadCity(scene,link){
   if(hit.hit)stations.push({id:key,label:({alley:'골목',court:'안뜰',crosswalk:'횡단보도',street:'대로',res_alley:'주택가'})[key]||key.replace(' street',' 앞'),foot:[x,hit.pickedPoint.y+.08,z],yaw:Math.atan2(c.target[0]-x,c.target[2]-z)});
  }
  link.onBeforeStep(dt=>world.advance(dt));
- return {world,look,stations,link,usables};
+ return {world,look,stations,link,usables,street,visibility:new Visibility(visibility.meta,visibility.bytes)};
 };
 

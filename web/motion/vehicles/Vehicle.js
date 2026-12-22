@@ -116,7 +116,7 @@ class Vehicle {
         const wheelCY = s.r - this.H0; // 정지 시 바퀴 중심(로컬)
         for (const [x, z, front, left] of [[s.track, s.axleF, true, true], [-s.track, s.axleF, true, false], [s.track, s.axleR, false, true], [-s.track, s.axleR, false, false]]) {
             const mountY = wheelCY + (s.susp - restX0);
-            this.wheels.push({ mount: V(x, mountY, z), front, left, comp: restX0, compV: 0, len: s.susp, spin: 0, spinV: 0, contact: false, load: 0, node: null, prevComp: restX0 });
+            this.wheels.push({ mount: V(x, mountY, z), front, left, comp: restX0, rest: restX0, compV: 0, len: s.susp, spin: 0, spinV: 0, contact: false, load: 0, node: null, prevComp: restX0 });
         }
         this.k = s.mass / 4 * (2 * Math.PI * s.freq) ** 2;
         this.c = 2 * s.zeta * Math.sqrt(this.k * s.mass / 4);
@@ -133,7 +133,7 @@ class Vehicle {
         const root = this.visual = new core_1.TransformNode(`${this.id}-visual`, sc);
         root.rotationQuaternion = new core_1.Quaternion();
         const mat = (n, hex, sp = 0.35, pw = 48) => { const m = new core_1.StandardMaterial(`${this.id}-${n}`, sc); m.diffuseColor = core_1.Color3.FromHexString(hex); m.specularColor = new core_1.Color3(sp, sp, sp); m.specularPower = pw; return m; };
-        const paint = mat('paint', s.color, 0.45, 64);
+        const paint = this.paint = mat('paint', s.color, 0.45, 64);
         const G = -this.H0; // 지면(로컬 y)
         const meshes = this.meshes = [];
         const reg = (m, parent = root) => { m.parent = parent; m.isPickable = false; m.receiveShadows = true; meshes.push(m); return m; };
@@ -476,6 +476,61 @@ class Vehicle {
             }
             wh.node = n;
         }
+        this.mergeParts();
+    }
+    /** 함께 움직이는 부품(차체·앞문·핸들·바퀴)끼리 같은 재질을 합친다: 대당 드로우콜 150여 개 → 40여 개 */
+    mergeParts() {
+        const pivots = new Set([this.visual, this.door, this.doorR, this.steerWheel, ...this.wheels.map(w => w.node)]);
+        const groups = new Map(), out = [];
+        for (const m of this.meshes) {
+            if (m.material.diffuseTexture) { out.push(m); continue; } // 계기판
+            let pivot = m.parent;
+            while (!pivots.has(pivot)) pivot = pivot.parent;
+            const key = pivot.uniqueId + '/' + m.material.uniqueId;
+            if (!groups.has(key)) groups.set(key, { pivot, material: m.material, list: [] });
+            groups.get(key).list.push(m);
+        }
+        for (const { pivot, material, list } of groups.values()) {
+            const inv = core_1.Matrix.Invert(pivot.computeWorldMatrix(true));
+            const parts = list.map(m => {
+                const vd = core_1.VertexData.ExtractFromMesh(m, true, true);
+                vd.uvs = null;
+                vd.transform(m.computeWorldMatrix(true).multiply(inv));
+                return vd;
+            });
+            const vd = parts.length > 1 ? parts[0].merge(parts.slice(1), true) : parts[0];
+            const mesh = new core_1.Mesh(`${this.id}-${material.name}`, this.scene);
+            vd.applyToMesh(mesh);
+            mesh.material = material;
+            mesh.parent = pivot;
+            mesh.isPickable = false;
+            mesh.receiveShadows = true;
+            out.push(mesh);
+        }
+        const merged = new Set(out);
+        for (const m of this.meshes) if (!merged.has(m)) m.setParent(null);
+        for (const m of this.meshes) if (!merged.has(m)) m.dispose();
+        this.meshes = out;
+    }
+    /** 주차 자리로 옮긴다(위치·속도·문·바퀴 상태를 모두 정지 상태로). */
+    placeAt(p, q, color) {
+        this.host.position.copyFrom(p);
+        this.host.rotationQuaternion.copyFrom(q);
+        this.host.computeWorldMatrix(true);
+        const plugin = this.scene.getPhysicsEngine().getPhysicsPlugin();
+        this.body.disablePreStep = false; // 순간이동은 이 상태에서만 물리에 반영된다
+        plugin.setPhysicsBodyTransformation(this.body, this.host);
+        this.body.disablePreStep = true;
+        this.body.setLinearVelocity(core_1.Vector3.Zero());
+        this.body.setAngularVelocity(core_1.Vector3.Zero());
+        this.ctl.throttle = this.ctl.brake = this.ctl.steer = 0;
+        this.ctl.handbrake = 1;
+        this.steer = this.speed = this.fwdSpeed = this.doorAngle = this.doorAngleR = 0;
+        this.driven = this.showGauge = false;
+        for (const w of this.wheels) { w.comp = w.prevComp = w.rest; w.contact = true; w.spin = w.spinV = 0; }
+        this.snapshot();
+        this.snapshotPrev();
+        if (color) this.paint.diffuseColor.copyFrom(color);
     }
     // ───────── 상태 ─────────
     snapshot() {
@@ -531,6 +586,13 @@ class Vehicle {
             w.compV = (w.comp - w.prevComp) / dt;
             comps.push(w.comp);
         }
+        // 주차 중: 타이어 마찰을 바퀴마다 따로 풀면 서로 되밀어 제자리에서 떨며 기어간다 → 차체 단위로 멈춘다
+        const w0 = b.getAngularVelocity();
+        const parked = !this.driven && this.ctl.handbrake > 0.5 && Math.hypot(lin.x, lin.z) < 0.35 && Math.abs(w0.y) < 0.3 && up.y > 0.9 && this.wheels.every(w => w.contact);
+        if (parked) {
+            b.setLinearVelocity(V(0, lin.y, 0));
+            b.setAngularVelocity(V(w0.x * 0.9, 0, w0.z * 0.9));
+        }
         const arb = this.k * 0.6;
         for (let i = 0; i < 4; i++) {
             const w = this.wheels[i];
@@ -576,6 +638,8 @@ class Vehicle {
                 Fy *= k;
             }
             w.dbg = [Math.round(Fx), Math.round(Fy), Math.round(Fs)];
+            if (parked)
+                Fx = Fy = 0;
             const F = n.scale(Fs).addInPlace(fwd.scale(Fx)).addInPlace(side.scale(Fy));
             // 힘 작용점: 접지점보다 조금 위(롤 토크 완화)
             const at = cp.add(up.scale(s.r * 0.55));

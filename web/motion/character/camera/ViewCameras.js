@@ -50,6 +50,7 @@ class ViewCameras {
         const base = config_1.CharacterConfig.camera.fov;
         if (first) {
             this.camera.layerMask = exports.WORLD_LAYER;
+            this.camera.minZ = config_1.CharacterConfig.camera.fpNear;
             const h = this.rig.joints.head;
             h.computeWorldMatrix(true);
             const eye = core_1.Vector3.TransformCoordinates(new core_1.Vector3(...config_1.CharacterConfig.camera.fpEyeOffset), h.getWorldMatrix());
@@ -64,6 +65,7 @@ class ViewCameras {
             return;
         }
         this.camera.layerMask = exports.WORLD_LAYER | exports.HEAD_LAYER;
+        this.camera.minZ = config_1.CharacterConfig.camera.tpNear;
         this.camera.upVector.set(0, 1, 0);
         if (this.bodyHidden) {
             this.bodyHidden = false;
@@ -190,6 +192,7 @@ void main(void){
         const ignore = v.interaction?.spec.kind === 'carry' ? [v.interaction.spec.body] : [];
         if (first) {
             this.camera.layerMask = exports.WORLD_LAYER;
+            this.camera.minZ = config_1.CharacterConfig.camera.fpNear;
             if (this.bodyHidden) {
                 this.bodyHidden = false;
                 for (const mm of this.rig.meshes)
@@ -215,11 +218,16 @@ void main(void){
             // 눈 위치 오프셋은 시선 yaw 기준으로 돌린다: 빠르게 돌릴 때 몸이 늦게 따라와도 카메라가 몸 주위를 휘돌지 않음
             const back = this.fpEye.rotateByQuaternionToRef(core_1.Quaternion.RotationAxis(core_1.Vector3.UpReadOnly, yaw), new core_1.Vector3());
             this.camera.position.copyFrom(rootPos).addInPlace(back);
+            // 눈은 몸 축보다 앞에 있어 벽에 붙으면 근평면이 벽을 뚫는다 → 몸 축에서 눈까지 막힌 만큼 뒤로 물린다
+            const axis = new core_1.Vector3(rootPos.x, this.camera.position.y, rootPos.z), wall = this.q.sphereCast(axis, this.camera.position, 0.13, { ignore });
+            if (wall)
+                core_1.Vector3.LerpToRef(axis, this.camera.position, Math.max(0, Math.min(1, (wall.distance - 0.005) / Math.max(1e-4, core_1.Vector3.Distance(axis, this.camera.position)))), this.camera.position);
             this.lastTarget = this.camera.position.add(dir);
             this.camera.setTarget(this.lastTarget);
         }
         else {
             this.camera.layerMask = exports.WORLD_LAYER | exports.HEAD_LAYER;
+        this.camera.minZ = config_1.CharacterConfig.camera.tpNear;
             this.fpInit = false;
             const C = config_1.CharacterConfig.camera;
             // 피벗: 수평은 그대로, 수직은 임계감쇠로(점프·착지·계단에서 화면이 덜컹이지 않게)

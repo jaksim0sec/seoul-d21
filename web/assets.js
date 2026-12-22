@@ -22,11 +22,12 @@ async function loadGzip(name){
 export async function loadWorldAssets(){
   const base = "assets/game/world/";
   const json = path => request(base + path).then(r=>r.json());
-  const [data, patterns, entityParts, bin, patternBin, lightField] = await Promise.all([
+  const [data, patterns, entityParts, bin, patternBin, lightField, street, pvs, pvsBytes] = await Promise.all([
     json("ikseon.json"), json("patterns.json"),
     json("entities.json").then(paths=>Promise.all(paths.map(json))),
-    loadGzip("ikseon"), loadGzip("patterns"), loadBinary("light")
+    loadGzip("ikseon"), loadGzip("patterns"), loadBinary("light"),
+    json("street.json"), json("visibility.json"), request(base + "visibility.bin").then(r=>r.arrayBuffer())
   ]);
   data.entities = entityParts.flat();
-  return {data, patterns, bin, patternBin, lightField};
+  return {data, patterns, bin, patternBin, lightField, street, visibility: {meta: pvs, bytes: new Uint8Array(pvsBytes)}};
 }

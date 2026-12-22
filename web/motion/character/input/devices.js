@@ -25,8 +25,8 @@ function bindKeyboardMouse(canvas, input) {
         input.clearKeys(); };
     // 포인터 잠금이 막힌 환경(미리보기 iframe 등)에서는 마우스 드래그로 시점 조작
     let lockBlocked = false, dragging = false, lastX = 0, lastY = 0;
-    const click = () => {
-        if (matchMedia('(pointer: coarse)').matches)
+    const click = (e) => {
+        if (e.pointerType ? e.pointerType === 'touch' : matchMedia('(pointer: coarse)').matches)
             return;
         if (document.pointerLockElement !== canvas && !lockBlocked) {
             try {
@@ -148,14 +148,18 @@ function bindVirtualPad(canvas, input) {
 #vpad .base{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:2px solid #ffffff55;background:radial-gradient(circle,#ffffff14,#1c292766);box-shadow:0 4px 18px #0004;transition:opacity .2s}
 #vpad .knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:#f2f4eecc;border:2px solid #fff;box-shadow:0 2px 10px #0006}
 #vpad .base.run{border-color:#ffd36a;box-shadow:0 0 0 3px #ffd36a55}
-#vpad .btns{position:absolute;right:18px;bottom:22px;width:220px;height:200px;pointer-events:none}
+#vpad .btns{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));width:236px;height:216px;pointer-events:none}
 #vpad .btns button{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid #ffffff66;background:#202c34b8;color:#fff;font:600 13px system-ui,sans-serif;backdrop-filter:blur(8px);padding:0;line-height:1}
+/* 손가락은 그림보다 넓게 눌린다 */
+#vpad .btns button::after{content:'';position:absolute;inset:-9px;border-radius:50%}
+#vpad .btns button.ready{background:#f0b63fe0;color:#1b1b1b;border-color:#fff}
+#vpad .btns button.off{display:none}
 #vpad .btns button.down,#vpad .btns button.on{background:#ffd36acc;color:#1b1b1b;border-color:#fff}
 #vpad [data-act=jump]{width:84px;height:84px;right:0;bottom:0;font-size:15px}
-#vpad [data-act=interact]{width:62px;height:62px;right:96px;bottom:8px}
-#vpad [data-act=run]{width:62px;height:62px;right:10px;bottom:96px}
-#vpad [data-act=secondary]{width:50px;height:50px;right:96px;bottom:84px}
-#vpad [data-act=view]{width:50px;height:50px;right:160px;bottom:60px}
+#vpad [data-act=interact]{width:74px;height:74px;right:100px;bottom:0}
+#vpad [data-act=run]{width:66px;height:66px;right:4px;bottom:102px}
+#vpad [data-act=secondary]{width:56px;height:56px;right:92px;bottom:94px}
+#vpad [data-act=view]{width:52px;height:52px;right:166px;bottom:72px}
 #stick,#touch-actions{display:none!important}
 body.vpad-on .meta{bottom:auto!important;top:58px;left:12px}
 body.vpad-on .controls{display:none}
@@ -177,7 +181,8 @@ body.vpad-on .controls{display:none}
     const o = { x: 0, y: 0 };
     const R = 58;
     zone.addEventListener('pointerdown', (e) => {
-        if (moveId !== null)
+        // 떼는 이벤트를 잃어버린 손가락이 스틱을 계속 쥐고 있지 않게, 새로 누르면 넘겨받는다
+        if (moveId !== null && zone.hasPointerCapture?.(moveId))
             return;
         moveId = e.pointerId;
         try { zone.setPointerCapture(e.pointerId); } catch { }
@@ -218,20 +223,30 @@ body.vpad-on .controls{display:none}
     };
     zone.addEventListener('pointerup', end);
     zone.addEventListener('pointercancel', end);
+    zone.addEventListener('lostpointercapture', end);
     // 캔버스 위 터치 드래그 = 시점
     const looks = new Map();
-    canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') looks.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+    canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') looks.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), drag: false }); });
     addEventListener('pointermove', (e) => {
         const l = looks.get(e.pointerId);
         if (!l)
             return;
+        // 손가락이 살짝 흔들린 정도는 시점 회전이 아니라 누르기로 본다
+        if (!l.drag && Math.hypot(e.clientX - l.x0, e.clientY - l.y0) < 9)
+            return;
+        if (!l.drag) { l.drag = true; l.x = e.clientX; l.y = e.clientY; return; }
         const s = config_1.CharacterConfig.camera.touchSensitivity * (720 / Math.max(360, Math.min(innerWidth, innerHeight * 1.8)));
         input.addLook(-(e.clientX - l.x) * s, (e.clientY - l.y) * s);
         l.x = e.clientX;
         l.y = e.clientY;
     });
     const lookEnd = (e) => looks.delete(e.pointerId);
-    addEventListener('pointerup', lookEnd);
+    addEventListener('pointerup', (e) => {
+        const l = looks.get(e.pointerId);
+        if (l && !l.drag && performance.now() - l.t < 350)
+            input.onTap?.(e.clientX, e.clientY);
+        lookEnd(e);
+    });
     addEventListener('pointercancel', lookEnd);
     for (const b of Array.from(root.querySelectorAll('[data-act]'))) {
         const act = b.dataset.act;
@@ -269,12 +284,19 @@ body.vpad-on .controls{display:none}
         };
         b.addEventListener('pointerup', up);
         b.addEventListener('pointercancel', up);
+        b.addEventListener('lostpointercapture', up);
         b.addEventListener('contextmenu', (e) => e.preventDefault());
     }
     const touchDevice = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || (navigator.maxTouchPoints ?? 0) > 0;
-    const setShown = (v) => { root.classList.toggle('show', v); document.body.classList.toggle('vpad-on', v); if (v) reset(); if (!v) { input.stick = null; input.touchRun = false; } };
+    const release = () => { moveId = null; looks.clear(); input.stick = null; input.touchRun = input.touchJumpHeld = false; reset(); for (const b of root.querySelectorAll('.down')) b.classList.remove('down'); };
+    addEventListener('blur', release);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
+    /** 버튼 글자·강조를 지금 할 수 있는 행동에 맞춘다 */
+    const buttons = Object.fromEntries(Array.from(root.querySelectorAll('[data-act]')).map(b => [b.dataset.act, b]));
+    const setButtons = (map) => { for (const act in map) { const b = buttons[act], m = map[act]; if (b.textContent !== m.text) b.textContent = m.text; b.classList.toggle('ready', !!m.ready); b.classList.toggle('off', !!m.off); } };
+    const setShown = (v) => { input.touch = v; root.classList.toggle('show', v); document.body.classList.toggle('vpad-on', v); if (v) reset(); if (!v) { input.stick = null; input.touchRun = false; } };
     setShown(touchDevice);
-    return { root, setShown, toggle: () => setShown(!root.classList.contains('show')), get shown() { return root.classList.contains('show'); } };
+    return { root, setShown, setButtons, toggle: () => setShown(!root.classList.contains('show')), get shown() { return root.classList.contains('show'); } };
 }
 exports.bindVirtualPad = bindVirtualPad;
 function bindTouch(surface, stickEl, knobEl, buttons, input) {

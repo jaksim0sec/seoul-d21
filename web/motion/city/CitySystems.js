@@ -8,13 +8,14 @@ exports.createCitySystems = createCitySystems;
  */
 const core_1 = require("@babylonjs/core");
 const Vehicle_1 = require("../vehicles/Vehicle");
+const ParkedCars_1 = require("./ParkedCars");
 const V = (x, y, z) => new core_1.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 exports.CITY_SYSTEM_STATIONS = [
     { id: 'vehicles', label: '돈화문로 차량', foot: [84.5, 0.06, -40], yaw: -Math.PI/2 },
     { id: 'prefab', label: '대로변 공사 사무소 / 엘리베이터', foot: [92.8, 0.06, -131.5], yaw: 0 },
 ];
-function createCitySystems(scene, world) {
+function createCitySystems(scene, world, street = null, visibility = null) {
     const dx = 4, dz = -136;
     const wp = (x,y,z) => V(x+dx,y,z+dz);
     const material = (name, hex, spec = 0.08) => { const m = new core_1.StandardMaterial(name, scene); m.diffuseColor = core_1.Color3.FromHexString(hex); m.specularColor = new core_1.Color3(spec, spec, spec); return m; };
@@ -77,15 +78,26 @@ function createCitySystems(scene, world) {
         return plane(`lbl-${text}`, w, w / 2, m, pos, rotY);
     };
     // ── 차량 ──
+    let playerRef = null;
     const vmats = mats;
     const vehicles = [
         new Vehicle_1.Vehicle(scene, world, 'sedan', 'sedan', V(82.3, 0, -40), 0, vmats),
         new Vehicle_1.Vehicle(scene, world, 'bongo', 'bongo', V(82.3, 0, -29), 0, vmats),
         new Vehicle_1.Vehicle(scene, world, 'truck', 'truck', V(82.3, 0, -17), 0, vmats),
     ];
+    for (const v of vehicles) v.preset = true;
+    if (street) {
+        // 가까운 주차 차량과 바꿔 끼울 여분
+        for (let i = 0; i < 4; i++) vehicles.push(new Vehicle_1.Vehicle(scene, world, 'sedan', `sedan-${i + 2}`, V(0, -50, 0), 0, vmats));
+        for (let i = 0; i < 2; i++) vehicles.push(new Vehicle_1.Vehicle(scene, world, 'bongo', `bongo-${i + 2}`, V(0, -50, 0), 0, vmats));
+    }
+    // 고정 배치 차량·공사 구역과 겹치는 자리는 비운다
+    const blocked = (x, z) => vehicles.some(v => v.preset && Math.abs(v.host.position.x - x) < 2.6 && Math.abs(v.host.position.z - z) < 6.5) || (x > 86 && x < 102 && z > -133 && z < -106);
+    const parked = street ? new ParkedCars_1.ParkedCars(scene, world, vehicles, street, blocked) : null;
     world.onBeforeStep(dt => {
-        // Parked vehicles still simulate their suspension. Their visual pose is handled separately.
-        for (const v of vehicles) v.step(dt);
+        const using = playerRef?.behavior.view.vehicle?.veh ?? null;
+        if (parked && playerRef) parked.step(using ? using.host.position : playerRef.motor.footPosition, using);
+        for (const v of vehicles) if (!v.shelved) v.step(dt);
     });
     // ── 가건물(3층) + 엘리베이터 ──
     const FH = 3.2, NF = 3, X0 = 84, X1 = 96, Z0 = 8, Z1 = 16, TW = 0.15;
@@ -210,7 +222,6 @@ function createCitySystems(scene, world) {
         call(f) { if (f === this.floor && this.phase !== 'moving') { this.phase = 'opening'; this.hold = 0; return; } if (!this.queue.includes(f) && f !== this.target) this.queue.push(f); },
         inside(p) { return Math.abs(p.x - dx - car.x) < car.w / 2 && Math.abs(p.z - dz - car.z) < car.d / 2 && Math.abs(p.y - this.y) < 0.6; },
     };
-    let playerRef = null;
     world.onBeforeStep(dt => {
         const e = elev;
         const pp = playerRef?.motor.footPosition;
@@ -275,19 +286,19 @@ function createCitySystems(scene, world) {
     }
     for (const veh of vehicles) {
         usables.push({
-            id: `enter-${veh.id}`,
+            id: `enter-${veh.id}`, body: veh.body,
             pos: () => veh.toWorld(veh.doorPoint(veh.spec.door.len * 0.6, 0.45)),
             radius: veh.type === 'truck' ? 2.4 : 2.0,
             label: () => `${veh.spec.label} 운전석 타기`,
-            can: (pl) => !pl.behavior.view.vehicle && veh.speed < 1.2,
+            can: (pl) => !veh.shelved && !pl.behavior.view.vehicle && veh.speed < 1.2,
             use: (pl) => pl.behavior.enterVehicle(veh, 'L'),
         });
         usables.push({
-            id: `enterR-${veh.id}`,
+            id: `enterR-${veh.id}`, body: veh.body,
             pos: () => veh.toWorld(veh.doorPoint(veh.spec.door.len * 0.6, 0.45, 0.05, 'R')),
             radius: veh.type === 'truck' ? 2.4 : 2.0,
             label: () => `${veh.spec.label} 조수석 타기`,
-            can: (pl) => !pl.behavior.view.vehicle && veh.speed < 1.2,
+            can: (pl) => !veh.shelved && !pl.behavior.view.vehicle && veh.speed < 1.2,
             use: (pl) => pl.behavior.enterVehicle(veh, 'R'),
         });
     }
@@ -322,10 +333,12 @@ function createCitySystems(scene, world) {
         });
     };
     return {
-        meshes, vehicles, elevator: elev, usables, bindPlayer,
+        meshes, vehicles, parked, elevator: elev, usables, bindPlayer,
         render(alpha) {
             const p=scene.activeCamera?.position;
+            if (parked && scene.activeCamera) parked.render(scene.activeCamera, visibility);
             for (const v of vehicles){
+                if (v.shelved) continue;
                 const dist=p?core_1.Vector3.DistanceSquared(v.host.position,p):0;
                 const visible=v.driven||dist<100*100;
                 if(v.visual.isEnabled()!==visible)v.visual.setEnabled(visible);

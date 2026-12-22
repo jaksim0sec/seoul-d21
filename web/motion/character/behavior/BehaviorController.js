@@ -36,7 +36,7 @@ class BehaviorController {
     jumpBuffer = 0;
     /** E로 쓰는 월드 대상(차 문·엘리베이터 버튼 등). 월드 쪽이 채운다. */
     usables = [];
-    pickUsable() {
+    pickUsable(tap = null) {
         const m = this.motor, v = this.view;
         const eye = m.footPosition.add(new core_1.Vector3(0, 1.5, 0));
         const look = new core_1.Vector3(Math.sin(v.lookYaw), 0, Math.cos(v.lookYaw));
@@ -48,8 +48,16 @@ class BehaviorController {
             const p = u.pos();
             const d = new core_1.Vector3(p.x - m.footPosition.x, 0, p.z - m.footPosition.z);
             const dist = d.length();
-            if (dist > u.radius || Math.abs(p.y - eye.y) > 2.6)
+            if (dist > u.radius + (tap ? 0.5 : 0) || Math.abs(p.y - eye.y) > 2.6)
                 continue;
+            if (tap) {
+                // 화면 터치: 누른 물체 자체이거나 누른 지점에서 가까운 것만
+                const near = core_1.Vector3.Distance(p, tap.point);
+                if (!(u.body && u.body === tap.body) && near > 0.7)
+                    continue;
+                if (near < bestScore) { bestScore = near; best = u; }
+                continue;
+            }
             const cos = dist > 0.3 ? core_1.Vector3.Dot(d.scale(1 / dist), look) : 1;
             if (cos < 0.2)
                 continue;
@@ -529,8 +537,10 @@ class BehaviorController {
             return;
         }
         {
-            const u = (!this.interaction.focus && !v.interaction) ? this.pickUsable() : null;
-            v.usable = u ? u.label() : null;
+            const tapped = i.tapPoint && !v.interaction ? this.pickUsable({ point: i.tapPoint, body: i.tapBody }) : null;
+            const u = tapped ?? ((!this.interaction.focus && !v.interaction && !i.tapPoint) ? this.pickUsable() : null);
+            if (!i.tapPoint)
+                v.usable = u ? u.label() : null;
             if (u && i.interactDown) {
                 u.use({ behavior: this, motor: m });
                 i = { ...i, interactDown: false, interactHeld: false };

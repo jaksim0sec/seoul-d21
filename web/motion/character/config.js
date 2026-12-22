@@ -62,7 +62,7 @@ exports.CharacterConfig = {
         windedRecover: 0.32, // 바닥난 뒤 이만큼 차야 다시 달릴 수 있음
     },
     interact: {
-        reach: 1.25, // 손 닿는 거리(어깨 기준)
+        reach: 1.9, // 잡기 시작 거리(어깨 기준). 팔 길이보다 멀면 몸이 다가가서 잡는다
         focusDistance: 2.2,
         carryMaxMass: 30,
         twoHandMass: 6,
@@ -73,7 +73,8 @@ exports.CharacterConfig = {
     },
     camera: {
         fpEyeOffset: [0, 0.085, 0.085], // head 관절 로컬
-        fpNear: 0.04,
+        fpNear: 0.06,
+        tpNear: 0.12,
         fov: 1.2,
         tpDistance: 2.9,
         tpShoulder: 0.35,

@@ -68,6 +68,10 @@ class InputState {
     /** 게임패드 상태 */
     pad = { connected: false, x: 0, y: 0, run: false, interact: false, prev: [], a: false, rt: 0, lt: 0 };
     touchJumpHeld = false;
+    /** 터치 조작 중(조준 보조를 넓힘) */
+    touch = false;
+    /** 화면을 짧게 눌러 고른 월드 지점 { point, body } — 다음 스텝의 상호작용이 이곳을 겨냥한다 */
+    tap = null;
     keyDown(code) {
         if (this.keys.has(code))
             return;
@@ -222,9 +226,20 @@ class InputState {
         out.interactHeld = this.held('interact') || this.touchInteractHeld || this.pad.interact;
         out.jumpHeld = this.held('jump') || this.touchJumpHeld || this.pad.a;
         out.padAccel = this.pad.connected ? this.pad.rt - this.pad.lt : 0;
+        out.touch = this.touch;
+        out.tapPoint = this.tap?.point ?? null;
+        out.tapBody = this.tap?.body ?? null;
+        if (this.tap) {
+            out.interactDown = true;
+            this.tap = null;
+            this.edges.interactUp = true; // 다음 스텝에 뗀 것으로 처리(짧게 누름)
+            out.interactUp = false;
+        }
         out.secondary = this.edges.secondary;
         out.toggleView = this.edges.toggleView;
-        this.edges.jump = this.edges.interactDown = this.edges.interactUp = this.edges.secondary = this.edges.toggleView = false;
+        const late = out.tapPoint !== null;
+        this.edges.jump = this.edges.interactDown = this.edges.secondary = this.edges.toggleView = false;
+        this.edges.interactUp = late;
         return out;
     }
 }

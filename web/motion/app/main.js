@@ -21,6 +21,8 @@ async function main() {
     const mobile = matchMedia("(pointer: coarse)").matches;
     engine.setHardwareScalingLevel(Math.max(1, devicePixelRatio / (mobile ? 0.9 : 1.25)));
     const scene = new core_1.Scene(engine);
+    // 느린 프레임에서 밀린 물리를 몰아 풀다 더 느려지는 악순환 차단(프레임당 최대 4스텝)
+    core_1.Scene.MaxDeltaTime = 1000 / 15;
     scene.skipPointerMovePicking=true;
     scene.useRightHandedSystem = true;
     scene.clearColor = new core_1.Color4(.51, .73, .96, 1);
@@ -41,9 +43,14 @@ async function main() {
     $('loading-text').textContent='익선동 거리 불러오는 중';
     const initialCamera=new core_1.FreeCamera("loading",core_1.Vector3.Zero(),scene);scene.activeCamera=initialCamera; const city=await require("@d21/city").loadCity(scene,world);
     const spawn=new core_1.Vector3(.14,.15,-94);
-    const outer = systems_1.createCitySystems(scene,world);
+    const outer = systems_1.createCitySystems(scene,world,city.street,city.visibility);
     const player = await character_1.CharacterSystem.create(scene, world, require("@d21/model"), spawn.clone());
-    initialCamera.dispose();city.look.enableShadows(scene.activeCamera, mobile, outer.casters());
+    initialCamera.dispose();city.look.enableShadows(scene.activeCamera, mobile, [...outer.casters(), ...player.rig.meshes], city.visibility);
+    if (outer.parked) {
+        outer.parked.fillShadow();
+        city.look.onShadowRedraw = () => outer.parked.fillShadow();
+        city.look.addStaticCasters(outer.parked.shadowMeshes);
+    }
     scene.activeCamera.maxZ=6000;
     window.city=city;
     outer.bindPlayer(player);
@@ -52,6 +59,22 @@ async function main() {
     window.citySystems = outer;
     (0, character_1.bindKeyboardMouse)(canvas, player.input);
     const vpad = (0, devices_2.bindVirtualPad)(canvas, player.input);
+    // 화면을 짧게 누르면 그 물체를 쓴다(문·상자·차 문·버튼). 끌면 시점 회전.
+    player.input.onTap = (x, y) => {
+        const v = player.behavior.view;
+        if (v.vehicle || v.interaction || v.traverse) return;
+        const r = canvas.getBoundingClientRect();
+        const ray = scene.createPickingRay(x - r.left, y - r.top, core_1.Matrix.Identity(), scene.activeCamera);
+        const hit = world.query.raycast(ray.origin, ray.origin.add(ray.direction.scale(9)));
+        if (hit) player.input.tap = { point: hit.point, body: hit.body };
+    };
+    {
+        // 안내 문구 자체도 버튼
+        const p = $('prompt'), inp = player.input;
+        const up = () => { if (inp.touchInteractHeld) { inp.press('interactUp'); inp.touchInteractHeld = false; } };
+        p.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); try { p.setPointerCapture(e.pointerId); } catch { } inp.press('interactDown'); inp.touchInteractHeld = true; });
+        for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) p.addEventListener(n, up);
+    }
     // 조작 설정 패널(Tab): 감도·상하 반전·카메라 자동 회전·키 재설정. 브라우저에 저장(막힌 환경이면 이번 세션만)
     const store = { get(k) { try { return localStorage.getItem('d21.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('d21.' + k, v); } catch { } } };
     const inp = player.input;
@@ -186,7 +209,7 @@ async function main() {
     $('view').onclick = () => player.input.press('toggleView');
     $('loading').hidden = true;
     player.render(1 / 60);
-    let hudAt=0, qualityAt=performance.now(), fpsAverage=30, slowWindows=0, fastWindows=0;
+    let hudAt=0, qualityAt=performance.now(), fpsAverage=30, slowWindows=0, fastWindows=0, drops=0;
     scene.onBeforeRenderObservable.add(() => {
         if (player.motor.footPosition.y < -8)
             player.reset(spawn.clone());
@@ -196,8 +219,9 @@ async function main() {
         const fdt = Math.min(0.05, engine.getDeltaTime() / 1000 || 1 / 60);
         player.input.poll(fdt);
         player.render(fdt, alpha);
-        outer.render(alpha);
+        if (outer.parked?.dirty) city.look.invalidateShadow();
         city.look.update(scene.activeCamera);
+        outer.render(alpha);
         const v = player.behavior.view;
         const focus = player.behavior.interaction.focus;
         const current = v.interaction;
@@ -205,11 +229,12 @@ async function main() {
         if(now-qualityAt>1800){
             qualityAt=now; fpsAverage=fpsAverage*.6+engine.getFps()*.4;
             if(fpsAverage<28){slowWindows++;fastWindows=0;}else if(fpsAverage>52){fastWindows++;slowWindows=0;}else{slowWindows=0;fastWindows=0;}
-            if(slowWindows>=2&&city.look.performanceTier<2){city.look.setPerformanceTier(city.look.performanceTier+1);slowWindows=0;}
-            if(fastWindows>=5&&city.look.performanceTier>(mobile?1:0)){city.look.setPerformanceTier(city.look.performanceTier-1);fastWindows=0;}
+            if(slowWindows>=2&&city.look.performanceTier<2){city.look.setPerformanceTier(city.look.performanceTier+1);slowWindows=0;drops++;}
+            // 한 번 내려간 기기는 다시 올려도 또 내려간다. 단계가 오르내리며 화면이 깜빡이지 않게 복귀는 한 번만
+            if(fastWindows>=5&&drops<2&&city.look.performanceTier>(mobile?1:0)){city.look.setPerformanceTier(city.look.performanceTier-1);fastWindows=0;}
             const old=engine.getHardwareScalingLevel(), limit=Math.max(1.9,devicePixelRatio*1.6);
             if(fpsAverage<25 && old<limit)engine.setHardwareScalingLevel(Math.min(limit,old*1.12));
-            else if(fpsAverage>53 && old>Math.max(1,devicePixelRatio/(mobile?.9:1.25)))engine.setHardwareScalingLevel(Math.max(Math.max(1,devicePixelRatio/(mobile?.9:1.25)),old/1.06));
+            else if(fpsAverage>57 && drops<2 && old>Math.max(1,devicePixelRatio/(mobile?.9:1.25)))engine.setHardwareScalingLevel(Math.max(Math.max(1,devicePixelRatio/(mobile?.9:1.25)),old/1.06));
         }
         if(now-hudAt>=180){
         hudAt=now;
@@ -220,6 +245,16 @@ async function main() {
         }
         const vh = v.vehicle;
         $('prompt').textContent = vh ? (vh.msgT > 0 ? vh.msg : vh.phase === 'drive' ? (vh.side === 'R' ? `${vh.veh.spec.label} 조수석 · E 내리기 · Q 운전석으로` : `${vh.veh.spec.label} · ${Math.round(vh.veh.speed * 3.6)} km/h · W/S 가속·브레이크 · A/D 조향 · Space 사이드 · E 내리기 · Q 조수석으로`) : '') : current ? `${current.spec.label ?? current.spec.id} · ${current.phase === 'release' ? '놓는 중' : current.spec.kind === 'hinge' || current.spec.kind === 'slide' ? 'E 길게 + W/S · 조절' : 'E · 놓기'}` : focus ? `E · ${focus.label ?? focus.id}` : v.usable ? `E · ${v.usable}` : '';
+        if (vpad.shown) {
+            // 터치에서는 키 이름 대신 행동만
+            const el = $('prompt');
+            if (vh && vh.phase === 'drive' && !(vh.msgT > 0)) el.textContent = '';
+            else el.textContent = el.textContent.replace('E 길게 + W/S · 조절', '누른 채 스틱 위아래로 조절').replace(/^E · /, '').replace(' · E · 놓기', ' · 놓기');
+            const drive = vh?.phase === 'drive', act = current ? (current.spec.kind === 'carry' ? '내려놓기' : '놓기') : focus ? (focus.kind === 'carry' ? '들기' : focus.kind === 'push' ? '밀기' : '열기') : v.usable ? (/타기/.test(v.usable) ? '타기' : '사용') : '';
+            vpad.setButtons(drive
+                ? { interact: { text: '내리기' }, jump: { text: '사이드' }, secondary: { text: '옆자리' }, run: { text: '달리기', off: true }, view: { text: '시점' } }
+                : { interact: { text: act || '잡기', ready: !!act }, jump: { text: '점프' }, secondary: { text: '놓기', off: !current }, run: { text: '달리기' }, view: { text: '시점' } });
+        }
         $('prompt').hidden = !$('prompt').textContent;
     });
     // ───────── 소리: 에셋 없이 WebAudio로 합성(발소리·숨·심장·착지·문·차·엘리베이터) ─────────
@@ -505,7 +540,8 @@ async function main() {
 #devBtn{position:fixed;top:12px;left:12px;z-index:31;width:34px;height:34px;border-radius:10px;border:1px solid #ffffff38;background:#0d151a73;color:#fff;font:17px system-ui;cursor:pointer;opacity:.5;padding:0}
 #devBtn:hover,body:not(.immersive) #devBtn{opacity:.95}body:not(.immersive) #overlay .brand{padding-left:44px}
 #lockhint:empty,#lockhint[hidden]{display:none}
-#overlay .prompt{top:auto!important;bottom:15%;font:600 13px system-ui,sans-serif;background:#0a1115b3;padding:8px 14px;border-radius:18px;letter-spacing:.2px;color:#f3f5f2;box-shadow:0 2px 14px #0005}
+body.vpad-on #overlay .prompt{pointer-events:auto;touch-action:none;bottom:auto;top:62%;padding:12px 20px;font-size:15px}
+#overlay .prompt{top:auto;bottom:15%;font:600 13px system-ui,sans-serif;background:#0a1115b3;padding:8px 14px;border-radius:18px;letter-spacing:.2px;color:#f3f5f2;box-shadow:0 2px 14px #0005}
 #speedo{position:fixed;right:24px;bottom:22px;z-index:12;color:#fff;font:700 30px system-ui,sans-serif;text-shadow:0 1px 10px #000b;pointer-events:none;font-variant-numeric:tabular-nums}#speedo small{font-size:12px;font-weight:600;opacity:.75;margin-left:5px}
 #toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:32;color:#fff;font:600 12px system-ui,sans-serif;background:#0a1115b8;padding:8px 15px;border-radius:16px;pointer-events:none;transition:opacity 1s;white-space:nowrap}`;
         document.head.appendChild(css);
