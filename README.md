@@ -2,6 +2,12 @@
 
 서울을 배경으로 하는 1인칭 공포·생존 게임.
 
+## 현재 실행 구조
+
+`index.html`에서 `web/start.js`를 불러온다. Babylon.js와 Havok은 `web/vendor/`에 포함되어 있다. 현재 루트의 `npm start`는 Python 정적 서버를 실행한다. Vite나 TypeScript 컴파일 단계는 없다.
+
+캐릭터 동작은 `web/motion/`, 도시와의 연결은 `web/world/`에서 확인할 수 있다. 두 영역이 함께 바뀌면 익선동 플레이 화면에서 실제 입력과 월드 상태가 함께 변하는지 확인한다. 예를 들어 차량은 탑승부터 하차 후 이동까지 이어져야 한다.
+
 ## 익선동 플레이
 
 [GitHub Pages](https://jaksim0sec.github.io/seoul-d21/)
